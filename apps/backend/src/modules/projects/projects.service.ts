@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import type {
   AdminListProjectsQuery,
   CreateProjectInput,
@@ -47,8 +47,10 @@ function buildWhere(
       { technologies: { has: query.search } },
     ];
   }
-  if (query.category) where.categories = { some: { category: { slug: query.category } } };
-  if (query.tag) where.tags = { some: { tag: { slug: query.tag } } };
+  // M:N is now a direct relation array (no join table), so filter on the
+  // related Category/Tag's slug directly.
+  if (query.category) where.categories = { some: { slug: query.category } };
+  if (query.tag) where.tags = { some: { slug: query.tag } };
   if (query.technology) where.technologies = { has: query.technology };
 
   return where;
@@ -116,8 +118,9 @@ async function getRelated(slug: string, take = 3) {
   });
   if (!project) throw Errors.notFound("Project");
 
-  const categoryIds = project.categories.map((c) => c.categoryId);
-  const tagIds = project.tags.map((t) => t.tagId);
+  // Reference arrays hold the related ids directly (no join table).
+  const categoryIds = project.categories.map((c) => c.id);
+  const tagIds = project.tags.map((t) => t.id);
 
   const rows = await prisma.project.findMany({
     where: {
@@ -125,8 +128,8 @@ async function getRelated(slug: string, take = 3) {
       isPrivate: false,
       id: { not: project.id },
       OR: [
-        { categories: { some: { categoryId: { in: categoryIds } } } },
-        { tags: { some: { tagId: { in: tagIds } } } },
+        { categoryIds: { hasSome: categoryIds } },
+        { tagIds: { hasSome: tagIds } },
       ],
     },
     include: projectInclude,
@@ -147,8 +150,9 @@ async function create(input: CreateProjectInput, adminId: string) {
       projectType: input.projectType,
       technologies: input.technologies,
       createdById: adminId,
-      categories: { create: input.categoryIds.map((categoryId) => ({ categoryId })) },
-      tags: { create: input.tagIds.map((tagId) => ({ tagId })) },
+      // Relation API keeps both Project.categoryIds and Category.projectIds in sync.
+      categories: { connect: input.categoryIds.map((cid) => ({ id: cid })) },
+      tags: { connect: input.tagIds.map((tid) => ({ id: tid })) },
     },
     include: projectInclude,
   });
@@ -163,20 +167,17 @@ async function update(id: string, input: UpdateProjectInput) {
 
   const data: Prisma.ProjectUpdateInput = { ...rest };
   if (slug !== undefined) data.slug = await uniqueSlug(slug, id);
-  // colorPalette is a nullable Json column: clearing it stores SQL NULL (DbNull),
-  // matching duplicate()'s handling. A literal null isn't assignable here.
-  if (colorPalette !== undefined) data.colorPalette = colorPalette ?? Prisma.DbNull;
+  // colorPalette is a nullable Json field: on MongoDB, clearing it stores a
+  // literal null (Mongo has no DbNull distinction).
+  if (colorPalette !== undefined) data.colorPalette = colorPalette ?? null;
   if (estimatedCompletionDate !== undefined)
     data.estimatedCompletionDate = estimatedCompletionDate ? new Date(estimatedCompletionDate) : null;
   if (publishDate !== undefined) data.publishDate = publishDate ? new Date(publishDate) : null;
 
-  // Reset join rows only when the caller explicitly sends the arrays.
-  if (categoryIds) {
-    data.categories = { deleteMany: {}, create: categoryIds.map((categoryId) => ({ categoryId })) };
-  }
-  if (tagIds) {
-    data.tags = { deleteMany: {}, create: tagIds.map((tagId) => ({ tagId })) };
-  }
+  // Overwrite the M:N relations only when the caller sends the arrays. `set`
+  // replaces the full set and syncs both reverse reference arrays.
+  if (categoryIds) data.categories = { set: categoryIds.map((cid) => ({ id: cid })) };
+  if (tagIds) data.tags = { set: tagIds.map((tid) => ({ id: tid })) };
 
   const row = await prisma.project.update({ where: { id }, data, include: projectInclude });
   return toProjectDTO(row);
@@ -200,14 +201,19 @@ async function setStatus(id: string, status: ProjectStatus) {
 async function remove(id: string) {
   const existing = await prisma.project.findUnique({ where: { id }, select: { id: true } });
   if (!existing) throw Errors.notFound("Project");
+  // MongoDB reference-array M:N has no onDelete cascade, so first disconnect all
+  // categories/tags — `set: []` via the relation API pulls this project's id from
+  // every Category.projectIds / Tag.projectIds, keeping taxonomy `projectCount`
+  // (computed via _count over the relation) correct. Then delete the project.
+  await prisma.project.update({
+    where: { id },
+    data: { categories: { set: [] }, tags: { set: [] } },
+  });
   await prisma.project.delete({ where: { id } });
 }
 
 async function duplicate(id: string, adminId: string) {
-  const src = await prisma.project.findUnique({
-    where: { id },
-    include: { categories: true, tags: true },
-  });
+  const src = await prisma.project.findUnique({ where: { id } });
   if (!src) throw Errors.notFound("Project");
 
   const slug = await uniqueSlug(`${src.title}-copy`);
@@ -226,14 +232,15 @@ async function duplicate(id: string, adminId: string) {
       client: src.client,
       projectType: src.projectType,
       technologies: src.technologies,
-      colorPalette: src.colorPalette ?? Prisma.DbNull,
+      colorPalette: src.colorPalette ?? undefined,
       fontsUsed: src.fontsUsed,
       readingTimeMinutes: src.readingTimeMinutes,
       seoTitle: src.seoTitle,
       seoDescription: src.seoDescription,
       createdById: adminId,
-      categories: { create: src.categories.map((c) => ({ categoryId: c.categoryId })) },
-      tags: { create: src.tags.map((t) => ({ tagId: t.tagId })) },
+      // Copy the source's M:N sets via the relation API (syncs reverse arrays).
+      categories: { connect: src.categoryIds.map((cid) => ({ id: cid })) },
+      tags: { connect: src.tagIds.map((tid) => ({ id: tid })) },
     },
     include: projectInclude,
   });

@@ -11,11 +11,18 @@ with a purpose-built, block-based admin CMS for a single creative professional. 
 turns the planning docs into an executable, modular, phase-gated delivery path and records
 the load-bearing decisions and risks.
 
+> **⚠ Persistence pivot (2026-07, post-Phase-1):** The DB layer moved from **PostgreSQL 16 → MongoDB (Atlas)**
+> and media storage from **Cloudflare R2 → Cloudinary**. Prisma is retained (provider flipped to `mongodb`).
+> This reverses decision #2's Postgres/R2 choices; the rest of the plan stands. See "MongoDB + Cloudinary
+> migration" below and risks R12/R13. Postgres-specific roadmap items (GIN/FTS search, SQL aggregation
+> widgets, pgvector AI) need rethinking in later phases.
+
 **Confirmed decisions (supersede any doc conflicts):**
 
-1. **Auth = Better Auth** (self-hosted, tables in our own Postgres) — supersedes PRD §13's
-   self-managed JWT. Share-link tokens remain a custom, non-Better-Auth mechanism.
-2. **Platform = Vercel (frontend) + Railway (Express API + Postgres) + Cloudflare R2 (media)** — PRD §25 default.
+1. **Auth = Better Auth** (self-hosted, tables in our own MongoDB via the Prisma adapter) — supersedes
+   PRD §13's self-managed JWT. Share-link tokens remain a custom, non-Better-Auth mechanism.
+2. **Platform = Vercel (frontend) + Railway (Express API) + MongoDB Atlas (database) + Cloudinary (media)**
+   — pivoted from the PRD §25 default (Railway Postgres + Cloudflare R2).
 3. **Repo = pnpm workspaces + Turborepo monorepo** with `packages/shared-types` from day one — PRD §23.
 4. **Roles = Single-Owner MVP.** Roles table + `authorize(role)` middleware + Owner-only
    enforcement exist and are tested; invite flow + Editor-management UI are **deferred**.
@@ -30,15 +37,16 @@ analytics, SEO — deployed end-to-end, secure by default.
 
 | Area | Decision | Rationale |
 |---|---|---|
-| **Auth** | Better Auth mounted in the Express API; sessions in Postgres via its Prisma adapter. | Avoids owning security-critical refresh-rotation code. Requires the API to expose Better Auth's handler and the Next.js admin app to use its client. See Risk R1. |
+| **Auth** | Better Auth mounted in the Express API; sessions in MongoDB via its Prisma adapter (provider `mongodb`). | Avoids owning security-critical refresh-rotation code. Requires the API to expose Better Auth's handler and the Next.js admin app to use its client. See Risk R1. |
+| **Database** | **MongoDB Atlas** via Prisma (provider `mongodb`). Domain models use ObjectId ids; Better Auth models keep string ids. M:N (Project↔Category/Tag) via bidirectional reference arrays (no join tables). Schema applied with `prisma db push` (no `migrate` on Mongo). | Pivoted from Postgres. Atlas replica set satisfies Prisma's transaction requirement. See Risks R12. |
 | **Auth schema** | Better Auth owns `user`/`session`/`account`/`verification` tables. Our `admins` concept becomes the Better Auth user + a `role` field; PRD's `refresh_tokens` table is dropped (Better Auth manages sessions). | Prevents two competing session systems. |
 | **Owner bootstrap** | One-time `seed:owner` script (reads env vars, refuses if an Owner already exists) creates the first Owner via Better Auth's server API. No public `/register`. | PRD A2 §13.2 — closes account-takeover surface. |
 | **Pagination** | Offset pagination (`?page=&limit=12`) for all public + admin lists. | PRD §12.1 + numbered-page UI (§17.2). Overrides Tech Stack's "cursor-based" suggestion. |
-| **`technologies` filtering** | Keep `text[]` but add a **GIN index**; expose a technology filter via array-contains query. | Resolves the §11.5-vs-§17.4 contradiction without a join table. |
+| **`technologies` filtering** | `String[]` with a plain multikey index (Mongo indexes array fields natively — the Postgres GIN index is dropped); filter via array-contains (`has`). | Resolves the §11.5-vs-§17.4 contradiction without a join table. |
 | **Live preview** | Dedicated authenticated preview route `/admin/projects/[id]/preview` that renders blocks with the *same* `BlockRenderer` used publicly, fed from draft data via the admin API (not the ISR public route). | The ISR public route only serves `published`; preview must read drafts. See Risk R4. |
 | **ISR revalidation** | Backend emits an on-demand revalidate call to a Next.js route handler (`/api/revalidate`) guarded by a shared secret, on publish/unpublish/slug-change. | Decoupled frontend needs a trigger; PRD §9.2. |
 | **Embedded site preview** | Attempt iframe of `project_url`; on frame-block, fall back to a stored OG/screenshot image. **No live screenshot service in MVP.** | Avoids an unspecified screenshot dependency (Risk R5). |
-| **Media uploads** | Signed-URL direct-to-R2 upload; API validates MIME/size, then Sharp re-encodes server-side into variants. Never touches app local disk. | PRD §23.5, §16.6, §21. |
+| **Media uploads** | **Cloudinary** via server-side `upload_stream` (`resource_type:"auto"`, images + video); API validates MIME/size (multer memory storage) and persists a `Media` record (`public_id→storageKey`, `secure_url→url`, derived thumbnail). Cloudinary handles transformations/variants (Sharp no longer needed). Never touches app local disk. | Pivoted from R2. Foundation scope = featured-image upload; block gallery/video editor stays Phase 2. See Risk R13. |
 
 ---
 
@@ -127,6 +135,8 @@ All 13 block types authored, reordered, autosaved; media pipeline; public render
 | **R9** | Monorepo/Turborepo setup overhead. | Low (resolved) | Handled in Phase 0. |
 | **R10** | Raw-HTML/SVG XSS via Custom HTML, Embed, SVG upload. | High | Sanitize on write **and** read, provider-allowlisted embeds w/ fixed sandbox, SVG stripping, strict CSP. Non-negotiable in Phase 2. |
 | **R11** | Doc drift (pagination, auth) causing contract mismatch. | Med | `packages/shared-types` Zod schemas are the single contract; both apps import them. |
+| **R12** | MongoDB reference-array M:N: deleting a Project/Category/Tag can leave stale ids in the counterpart's array (no onDelete cascade). | Med | Use the Prisma **relation API** (`connect`/`set`/`set:[]`) for all M:N writes — it keeps both reverse arrays in sync. `remove()` disconnects all relations before delete so taxonomy `projectCount` stays correct. Verify at db:push/e2e gate. |
+| **R13** | Cloudinary upload auth / transformation-injection; unbounded uploads. | Med | Upload route behind `authenticate`; server-side MIME + size validation against `MEDIA_LIMITS`; derive thumbnail transformations server-side (never from client input); creds server-only (never exposed to the browser). |
 
 ---
 

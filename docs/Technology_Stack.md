@@ -12,7 +12,7 @@
 
 ## Executive Summary
 
-The recommended stack is a **TypeScript-everywhere, Next.js + Node.js + PostgreSQL** architecture deployed on free-tier-friendly managed platforms (Vercel, Railway/Neon, Cloudflare R2).
+The recommended stack is a **TypeScript-everywhere, Next.js + Node.js + MongoDB (Atlas)** architecture deployed on free-tier-friendly managed platforms (Vercel, Railway, Cloudinary).
 
 Why this is the best choice for a portfolio site that may grow into a full platform:
 
@@ -20,7 +20,7 @@ Why this is the best choice for a portfolio site that may grow into a full platf
 - **SEO and performance are structural, not bolted on.** Next.js statically renders the public portfolio (SSG/ISR), so pages ship as fast, crawlable HTML — critical for a portfolio whose entire job is being found and loading instantly.
 - **Zero-cost to start, no rewrite to scale.** Every layer has a genuinely free tier (Vercel, Neon/Railway, R2, Resend, Upstash, Sentry, Plausible/Umami) and every layer scales to enterprise level (Next.js, Postgres, Redis, S3-compatible storage power some of the largest products on the web).
 - **API-first by design.** A standalone REST API (Node + Express) means the same backend can later serve a mobile app, third-party integrations, or be split into microservices — without touching the data layer.
-- **AI-ready.** PostgreSQL + `pgvector` gives you a vector database inside the database you already run; the Node ecosystem (Vercel AI SDK, official OpenAI/Anthropic SDKs) makes adding AI chat, RAG, and semantic search an additive feature, not an architectural change.
+- **AI-ready.** *Post-pivot note:* the `pgvector`-in-Postgres path is superseded by the MongoDB move; AI/semantic-search work would now use Atlas Vector Search (a later-phase add-on) rather than an in-database vector column. The Node ecosystem (Vercel AI SDK, official OpenAI/Anthropic SDKs) still applies.
 - **Every technology chosen is open source (or has an open-source core), actively maintained, extensively documented, and among the most-adopted in its category** — which means abundant tutorials, Stack Overflow answers, and long-term hiring/community viability.
 
 ---
@@ -103,32 +103,39 @@ Stateless JWT auth means the API scales horizontally behind a load balancer with
 
 # Database
 
-## PostgreSQL 16+
+> **Pivot (2026-07):** the database is now **MongoDB (Atlas)**, not PostgreSQL. Prisma's provider is
+> `mongodb`. Domain models use ObjectId ids; M:N is modeled with bidirectional reference arrays.
+> Postgres-specific items below (GIN/FTS search, `pgvector` AI, SQL aggregation widgets) are **superseded
+> by the pivot** and need rethinking in later phases. See `plan.md` Risks R12/R13.
+
+## MongoDB Atlas (M0 free tier)
 
 **Why this database**
 
-The domain is genuinely relational — users, projects, blocks, media, tags, share links, analytics events all reference each other with real integrity constraints. PostgreSQL is the most capable open-source relational database, and its `JSONB` columns provide document-store flexibility exactly where the content builder needs it (block payloads), without giving up transactions and foreign keys everywhere else.
+Prisma's `mongodb` provider keeps the layered, type-safe architecture (no schema rewrite of the
+service layer). Atlas provides a managed replica set (required by Prisma's transactions) with a free
+M0 tier. Document-shaped data (the block builder's payloads, per-project metadata, media records) fits
+MongoDB's model naturally; the relational integrity that remains (users → projects, projects →
+taxonomy) is handled by Prisma relations over reference arrays.
 
 **Scalability**
 
-- Vertical scaling covers this product for years; read replicas and connection pooling (PgBouncer, built into Neon/Supabase) cover the next tier
-- Partitioning handles large analytics tables; `pgvector` adds AI/vector workloads inside the same database
-- Battle-tested at extreme scale (Instagram, Reddit, Notion run on Postgres)
+- Atlas auto-scales (vertical + sharding when needed); M0 covers development and early production
+- Document model avoids the join-table growth Postgres would incur for the M:N taxonomy
 
 **Cost**
 
-- 100% open source, free forever
-- Generous managed free tiers: **Neon** (serverless, scales to zero), **Supabase** (500 MB + auth/storage bundled), **Railway** (trial credit, simple pricing after)
+- Atlas M0 is free forever (512 MB); M2/M5 are low-cost paid tiers — no egress fees (unlike S3/R2)
 
 **Performance**
 
-- Excellent indexing (B-tree, GIN for JSONB and full-text, IVFFlat/HNSW for vectors)
-- Built-in full-text search — a real search feature with zero extra infrastructure
+- Multikey indexes on array fields (`technologies`, `categoryIds`) replace the Postgres GIN index
+- Full-text search moves to Atlas Search (a later-phase add-on) rather than built-in FTS
 
 **Future migration possibilities**
 
-- Standard SQL + Prisma ORM means switching managed providers (Neon ⇄ Supabase ⇄ RDS ⇄ self-hosted) is a connection-string change
-- `pgvector` defers any need for a dedicated vector DB; Postgres full-text defers a dedicated search engine; `LISTEN/NOTIFY` and logical replication support future event-driven patterns
+- Prisma ORM means the service layer is provider-aware; a future move back to a relational store is a
+  schema + adapter change, not a rewrite of the API surface
 
 ---
 
@@ -300,17 +307,17 @@ TypeScript-first, zero dependencies, composable, the ecosystem default (shadcn, 
 
 # File Upload
 
-## Presigned URL uploads direct to object storage
+## Server-streamed uploads to Cloudinary
 
-**Why** — the client asks the API for a short-lived **presigned upload URL**, then uploads the file **directly to Cloudflare R2**, bypassing the backend entirely:
+**Why** — the authenticated admin uploads the file (multer memory storage) to a backend endpoint, which **streams it to Cloudinary** (`resource_type:"auto"` handles images + video). The backend stays in control: it authenticates the user, validates MIME/size, streams the buffer, records the `Media` row, and returns `secure_url`:
 
-- No file bytes flow through (or occupy the memory of) your free-tier backend
-- Scales to any file size and any traffic level with zero server load
-- The API stays in control: it authenticates the user, validates type/size, issues the URL, and records the media row
+- Cloudinary owns storage, transformations, and the CDN — no self-managed image pipeline or S3 credentials
+- Multer memory storage keeps files off local disk (ephemeral hosts safe); size caps enforced server-side
+- Foundation scope = featured-image upload; the block gallery/video editor stays Phase 2
 
-**Supporting libraries:** `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` (R2 is S3-compatible) on the server; **react-dropzone** for the drag-and-drop UI; **Sharp** server-side for post-upload processing (thumbnails, metadata stripping, re-encoding — a security measure per PRD A6/§21).
+**Supporting libraries:** `cloudinary` + `multer` (+ `@types/multer`) on the server; **react-dropzone** for the drag-and-drop UI. (Supersedes the earlier R2 presigned-URL + Sharp design — see `plan.md` Risk R13.)
 
-**Alternatives:** UploadThing (lovely DX, free tier limits, third-party dependency), Multer to local disk (doesn't survive redeploys on ephemeral hosts), Supabase Storage (great if on Supabase).
+**Alternatives:** Presigned-URL direct-to-R2 + Sharp (more moving parts, egress-free), UploadThing (lovely DX, third-party dependency), Supabase Storage (great if on Supabase).
 
 ---
 
@@ -320,25 +327,25 @@ TypeScript-first, zero dependencies, composable, the ecosystem default (shadcn, 
 
 **Strategy — optimize twice, at the two moments that matter:**
 
-1. **On upload (Sharp, in the API):** re-encode to modern formats (WebP/AVIF), generate size variants (thumb / medium / full), strip EXIF/GPS metadata (privacy + security), reject decompression-bomb images.
-2. **On delivery (`next/image`):** automatic responsive `srcset`, lazy loading below the fold, priority loading for LCP hero images, blur-up placeholders, correct `width/height` to eliminate layout shift.
+1. **On upload (Cloudinary, in the API):** the `upload_stream` call returns optimized `secure_url`s; thumbnail transformations are derived server-side. Cloudinary handles format re-encoding (WebP/AVIF), variants, and EXIF stripping — **Sharp is no longer needed** in the pipeline.
+2. **On delivery (`next/image` or plain `<img>`):** Cloudinary's CDN serves cached derivatives worldwide with responsive transforms; lazy loading below the fold, priority loading for LCP hero images, blur-up placeholders, correct `width/height` to eliminate layout shift.
 
-Served through **Cloudflare's CDN** in front of R2, images are cached at the edge worldwide. This combination is the difference between a portfolio that scores 60 and one that scores 95+ on Core Web Vitals — with zero external image-service cost.
+Served through **Cloudinary's CDN**, images are cached at the edge worldwide. This combination is the difference between a portfolio that scores 60 and one that scores 95+ on Core Web Vitals — with no self-managed image service.
 
 ---
 
 # Cloud Storage
 
-## Cloudflare R2
+## Cloudinary
 
 **Why**
 
-- **Zero egress fees** — the decisive factor for a media-heavy portfolio where images are *viewed* far more than *stored*. (S3 charges for every gigabyte served; R2 charges nothing.)
-- Generous free tier: 10 GB storage, 1M writes + 10M reads per month
-- **Fully S3-API-compatible** → all tooling works, and migration to/from S3/MinIO is low-risk by design
-- Pairs natively with Cloudflare's free CDN and custom-domain support
+- **Purpose-built media CDN + transformations** — upload once, deliver optimized derivatives (thumb/medium/full, WebP/AVIF) via URL transforms, cached at the edge worldwide.
+- **Generous free tier** (25k image + 25k video transform credits/month, 25 GB storage) covers development and early production.
+- SDK handles streaming uploads (`upload_stream`) and deletions; the `secure_url` drops straight into `<img>`/next/image — no self-managed image service.
+- Pivoted from Cloudflare R2 (the S3-compatible direct-upload design is now superseded; see `plan.md` Risk R13 for upload-auth notes).
 
-**Alternatives:** AWS S3 (the standard, but egress fees bite), Backblaze B2 (cheap, smaller ecosystem), Supabase Storage (bundled convenience), MinIO (self-hosted S3 for a future on-prem/VPS scenario).
+**Alternatives:** Cloudflare R2 + Sharp (more moving parts, egress-free but self-managed transforms), AWS S3 + CloudFront (enterprise-standard, egress fees), UploadThing (great DX, third-party), Supabase Storage (bundled).
 
 ---
 
@@ -356,13 +363,17 @@ Served through **Cloudflare's CDN** in front of R2, images are cached at the edg
 
 # Search
 
-## PostgreSQL Full-Text Search first → Meilisearch when needed
+> **Pivot note:** the Postgres-FTS plan below is superseded by the MongoDB move. Mongo has no built-in
+> FTS; use keyword filtering on indexed fields now (e.g. `technologies` array-contains) and adopt
+> **Atlas Search** (Mongo-native full-text + faceting) as the Phase 2 search engine.
 
-**Phase 1 (launch): Postgres FTS.** `tsvector` columns + GIN indexes on project titles, descriptions, blocks, and tags. Zero extra infrastructure, zero cost, more than fast enough for hundreds of projects and blog posts. Supports ranking, prefix matching, and highlighting.
+## Atlas Search first → Meilisearch when needed
 
-**Phase 2 (if search becomes a headline feature): Meilisearch.** Open source, typo-tolerant, instant (<50 ms) results, faceting — the best self-hostable search engine for this scale, deployable on Railway/Fly.
+**Phase 1 (launch): keyword filtering.** Filter on indexed scalar/array fields (title, slug, `technologies`, category/tag slugs). Zero extra infrastructure, more than fast enough for hundreds of projects.
 
-**AI phase: hybrid search** — combine Postgres FTS with `pgvector` semantic similarity for AI-powered search (see AI Ready Architecture).
+**Phase 2 (if search becomes a headline feature): Atlas Search** (Mongo-native, typo-tolerant, faceting) or **Meilisearch** (open source, self-hostable on Railway/Fly) if run outside Atlas.
+
+**AI phase: hybrid search** — Atlas Vector Search for semantic similarity, merged with keyword filters.
 
 **Alternatives:** Algolia (superb but proprietary; free tier is small), Typesense (Meilisearch peer), Elasticsearch (operational overkill here).
 
@@ -564,16 +575,16 @@ The through-line: **nothing in this stack has to be thrown away** to reach any o
 | Validation | Zod | One schema → client validation, server validation, types |
 | Rich Text | Tiptap (ProseMirror) | Headless, extensible block editor → JSONB storage |
 | Backend | Node.js 22 + Express 5 | API-first, largest ecosystem, easiest to learn |
-| ORM | Prisma | Type-safe queries, migrations, Prisma Studio |
-| Database | PostgreSQL 16+ (Neon) | Relational integrity + JSONB + FTS + pgvector |
+| ORM | Prisma (provider `mongodb`) | Type-safe queries, `db push`, Prisma Studio |
+| Database | MongoDB Atlas (M0) | Document model + reference-array M:N, free tier, no egress |
 | Auth | Better Auth (or JWT + Argon2id) | Free, open source, data in your own DB, RBAC-ready |
 | API Style | REST + OpenAPI | Universal, cacheable, mobile- and integration-ready |
 | Cache / Queue | Upstash Redis (+ BullMQ later) | Rate limiting, hot caching, future job queues |
-| File Storage | Cloudflare R2 | Zero egress fees, S3-compatible, 10 GB free |
-| Uploads | Presigned URLs + react-dropzone + Sharp | Direct-to-storage, zero server load, sanitized images |
-| Images | Sharp + `next/image` + Cloudflare CDN | Core-Web-Vitals-grade delivery at zero cost |
+| File Storage | Cloudinary | Media CDN + transforms, 25 GB free, edge-cached |
+| Uploads | multer + Cloudinary `upload_stream` + react-dropzone | Server-validated, streamed to Cloudinary, sanitized |
+| Images | Cloudinary transforms + `next/image` | Core-Web-Vitals-grade delivery at zero cost |
 | Email | Resend + React Email | Best DX, 3K free emails/month |
-| Search | Postgres FTS → Meilisearch | Zero-infra now, best-in-class later |
+| Search | Atlas Search → Meilisearch | Mongo-native later; keyword now via array filters |
 | Analytics | First-party (own DB) + Umami | Privacy-friendly, no consent banner, in-app dashboards |
 | Monitoring | Sentry + UptimeRobot + Pino | Errors, uptime, structured logs — all free tiers |
 | Hosting — Frontend | Vercel | Best Next.js host, generous free tier |

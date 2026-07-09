@@ -6,6 +6,8 @@ export const mediaSchema = z.object({
   thumbnailUrl: z.string().url().nullable().optional(),
   originalFilename: z.string(),
   mimeType: z.string(),
+  resourceType: z.string().nullable().optional(), // "image" | "video"
+  format: z.string().nullable().optional(),
   sizeBytes: z.number().int().nonnegative(),
   width: z.number().int().positive().nullable().optional(),
   height: z.number().int().positive().nullable().optional(),

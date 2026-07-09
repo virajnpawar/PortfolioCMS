@@ -15,4 +15,8 @@ export const Errors = {
   unauthenticated: () => new AppError("UNAUTHENTICATED", "Authentication required.", 401),
   forbidden: () => new AppError("FORBIDDEN", "Insufficient permissions.", 403),
   notFound: (what = "Resource") => new AppError("NOT_FOUND", `${what} not found.`, 404),
+  badRequest: (what = "Request", field?: string) =>
+    new AppError("BAD_REQUEST", `${what} is invalid.`, 400, field),
+  serviceUnavailable: (what = "Service") =>
+    new AppError("SERVICE_UNAVAILABLE", `${what} is not configured.`, 503),
 };

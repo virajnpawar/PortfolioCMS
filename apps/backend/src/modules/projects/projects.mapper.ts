@@ -1,7 +1,10 @@
 /**
- * Flattens the Prisma project row (with join-table includes) into the flat wire
- * shape the frontend expects. Also keeps BigInt out of responses by never
- * selecting `media.sizeBytes` on these paths.
+ * Flattens the Prisma project row into the flat wire shape the frontend expects.
+ *
+ * M:N is now a direct relation array (no join table): `categories`/`tags` are
+ * arrays of Category/Tag docs, so we select their {id,name,slug} directly and
+ * pass them through. `featuredImageSelect` excludes heavy fields (incl.
+ * `media.sizeBytes`) on these paths.
  */
 export const featuredImageSelect = {
   id: true,
@@ -14,21 +17,23 @@ export const featuredImageSelect = {
 
 export const projectInclude = {
   featuredImage: { select: featuredImageSelect },
-  categories: { include: { category: { select: { id: true, name: true, slug: true } } } },
-  tags: { include: { tag: { select: { id: true, name: true, slug: true } } } },
+  categories: { select: { id: true, name: true, slug: true } },
+  tags: { select: { id: true, name: true, slug: true } },
 } as const;
 
 type ProjectRow = {
-  categories: { category: { id: string; name: string; slug: string } }[];
-  tags: { tag: { id: string; name: string; slug: string } }[];
+  categories: { id: string; name: string; slug: string }[];
+  tags: { id: string; name: string; slug: string }[];
   [key: string]: unknown;
 };
 
 export function toProjectDTO<T extends ProjectRow>(row: T) {
   const { categories, tags, ...rest } = row;
+  // categories/tags are already {id,name,slug}[] from the select above — keep
+  // the DTO output identical to the pre-Mongo shape so the frontend is untouched.
   return {
     ...rest,
-    categories: categories.map((c) => c.category),
-    tags: tags.map((t) => t.tag),
+    categories,
+    tags,
   };
 }

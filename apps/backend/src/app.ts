@@ -16,6 +16,7 @@ import {
   publicCategoriesRouter,
   publicTagsRouter,
 } from "./modules/categories-tags/taxonomy.routes.js";
+import { adminMediaRouter } from "./modules/media/media.routes.js";
 
 export function createApp(): Express {
   const app = express();
@@ -54,6 +55,7 @@ export function createApp(): Express {
   app.use("/api/v1/admin/projects", adminProjectsRouter);
   app.use("/api/v1/admin/categories", adminCategoriesRouter);
   app.use("/api/v1/admin/tags", adminTagsRouter);
+  app.use("/api/v1/admin/media", adminMediaRouter);
 
   // Fallthrough + centralized error handling.
   app.use(notFound);

@@ -1,25 +1,29 @@
 // Portfolio CMS — Prisma schema
 // Phase 0: Better Auth models + role. Phase 1: core domain (projects, taxonomy,
-// media stub). Content blocks, share links, analytics, contacts, settings land
-// in later phases per docs/plan.md. Naming follows PRD §11.
+// media). MongoDB (Atlas) provider. Content blocks, share links, analytics,
+// contacts, settings land in later phases per docs/plan.md. Naming follows PRD §11.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mongodb"
   url      = env("DATABASE_URL")
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Better Auth core models. Better Auth owns these tables; we add `role` to `user`
-// to carry the Owner/Editor RBAC. Single-Owner MVP: exactly one user with
+// Better Auth core models. Better Auth owns these collections; we add `role` to
+// `user` to carry the Owner/Editor RBAC. Single-Owner MVP: exactly one user with
 // role="owner" (enforced at app level).
+//
+// Better Auth generates its own string ids, so these use plain `String @id`
+// (no @db.ObjectId, no default). Domain models that reference them (createdById,
+// uploadedById) therefore use plain `String` FKs, NOT @db.ObjectId.
 // ─────────────────────────────────────────────────────────────────────────────
 
 model User {
-  id            String    @id
+  id            String    @id @map("_id")
   name          String
   email         String    @unique
   emailVerified Boolean   @default(false)
@@ -38,7 +42,7 @@ model User {
 }
 
 model Session {
-  id        String   @id
+  id        String   @id @map("_id")
   expiresAt DateTime
   token     String   @unique
   ipAddress String?
@@ -52,7 +56,7 @@ model Session {
 }
 
 model Account {
-  id                    String    @id
+  id                    String    @id @map("_id")
   accountId             String
   providerId            String
   userId                String
@@ -64,14 +68,14 @@ model Account {
   refreshTokenExpiresAt DateTime?
   scope                 String?
   password              String?
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @updatedAt
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
 
   @@map("account")
 }
 
 model Verification {
-  id         String   @id
+  id         String   @id @map("_id")
   identifier String
   value      String
   expiresAt  DateTime
@@ -83,6 +87,9 @@ model Verification {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Core domain — Phase 1. PRD §11.3.
+//
+// Domain models use native MongoDB ObjectIds. M:N (Project↔Category/Tag) is
+// modelled as bidirectional reference arrays (no join tables in Mongo).
 // ─────────────────────────────────────────────────────────────────────────────
 
 enum ProjectStatus {
@@ -93,7 +100,7 @@ enum ProjectStatus {
 }
 
 model Project {
-  id       String        @id @default(uuid())
+  id       String        @id @default(auto()) @map("_id") @db.ObjectId
   title    String
   slug     String        @unique
   excerpt  String?
@@ -104,10 +111,10 @@ model Project {
   isPrivate  Boolean @default(false)
 
   // Media
-  featuredImageId String?
-  featuredImage   Media?  @relation("FeaturedImage", fields: [featuredImageId], references: [id])
-  ogImageId       String?
-  ogImage         Media?  @relation("OgImage", fields: [ogImageId], references: [id])
+  featuredImageId String?  @db.ObjectId
+  featuredImage   Media?   @relation("FeaturedImage", fields: [featuredImageId], references: [id])
+  ogImageId       String?  @db.ObjectId
+  ogImage         Media?   @relation("OgImage", fields: [ogImageId], references: [id])
 
   // Metadata (§15.1)
   projectUrl              String?
@@ -118,7 +125,7 @@ model Project {
   colorPalette            Json?
   fontsUsed               String[] @default([])
   readingTimeMinutes      Int?
-  estimatedCompletionDate DateTime? @db.Date
+  estimatedCompletionDate DateTime?
   publishDate             DateTime?
 
   // SEO (§15.4 / §19)
@@ -131,74 +138,61 @@ model Project {
   viewCount Int @default(0)
   likeCount Int @default(0)
 
+  // M:N via reference arrays (replaces ProjectCategory/ProjectTag join tables)
+  categoryIds String[] @db.ObjectId
+  categories  Category[] @relation(fields: [categoryIds], references: [id])
+  tagIds      String[] @db.ObjectId
+  tags        Tag[]      @relation(fields: [tagIds], references: [id])
+
   // Ownership + audit
   createdById String?
   createdBy   User?   @relation("ProjectCreatedBy", fields: [createdById], references: [id])
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  categories ProjectCategory[]
-  tags       ProjectTag[]
-
   @@index([status])
   @@index([isFeatured])
   @@index([publishDate])
-  @@index([technologies], type: Gin)
+  @@index([technologies])
   @@map("projects")
 }
 
 model Category {
-  id          String            @id @default(uuid())
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
   name        String
-  slug        String            @unique
+  slug        String   @unique
   description String?
-  projects    ProjectCategory[]
+  projectIds  String[] @db.ObjectId
+  projects    Project[] @relation(fields: [projectIds], references: [id])
 
   @@map("categories")
 }
 
 model Tag {
-  id       String       @id @default(uuid())
+  id       String   @id @default(auto()) @map("_id") @db.ObjectId
   name     String
-  slug     String       @unique
-  projects ProjectTag[]
+  slug     String   @unique
+  projectIds String[] @db.ObjectId
+  projects Project[] @relation(fields: [projectIds], references: [id])
 
   @@map("tags")
 }
 
-model ProjectCategory {
-  projectId  String
-  categoryId String
-  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-
-  @@id([projectId, categoryId])
-  @@map("project_categories")
-}
-
-model ProjectTag {
-  projectId String
-  tagId     String
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
-
-  @@id([projectId, tagId])
-  @@map("project_tags")
-}
-
-// Media stub — full upload pipeline (Sharp, variants, R2) lands in Phase 2 (§16.6).
+// Media — Cloudinary-backed (upload pipeline lands in media module, §16.6).
 model Media {
-  id               String   @id @default(uuid())
-  storageKey       String
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+  storageKey       String // Cloudinary public_id
   url              String
   thumbnailUrl     String?
   originalFilename String
   mimeType         String
-  sizeBytes        BigInt
+  resourceType     String   // "image" | "video" (Cloudinary resource_type)
+  format           String?
+  sizeBytes        Int // Cloudinary `bytes` ≤ 25 MB fits Int
   width            Int?
   height           Int?
   altText          String?
-  uploadedById     String?
+  uploadedById     String? // references User.id (string)
   uploadedBy       User?    @relation("MediaUploadedBy", fields: [uploadedById], references: [id])
   createdAt        DateTime @default(now())
 

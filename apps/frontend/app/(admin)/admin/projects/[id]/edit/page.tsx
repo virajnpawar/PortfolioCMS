@@ -3,7 +3,7 @@
 import { use, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import type { ProjectStatus, UpdateProjectInput } from "@portfolio/shared-types";
-import { useCategories, useProject, useSetProjectStatus, useTags, useUpdateProject } from "@/hooks/use-projects";
+import { useCategories, useProject, useSetProjectStatus, useTags, useUpdateProject, useUploadMedia } from "@/hooks/use-projects";
 
 interface FormState {
   title: string;
@@ -20,6 +20,7 @@ interface FormState {
   seoDescription: string;
   isIndexed: boolean;
   inSitemap: boolean;
+  featuredImageId: string | null;
   categoryIds: string[];
   tagIds: string[];
 }
@@ -31,9 +32,12 @@ export default function EditProjectPage({ params }: { params: Promise<{ id: stri
   const { data: tags } = useTags();
   const update = useUpdateProject(id);
   const setStatus = useSetProjectStatus();
+  const uploadMedia = useUploadMedia();
 
   const [form, setForm] = useState<FormState | null>(null);
   const [saved, setSaved] = useState(false);
+  // Tracks the live featured-image preview (uploaded url or current project image).
+  const [featuredPreview, setFeaturedPreview] = useState<string | null>(null);
 
   useEffect(() => {
     if (!project) return;
@@ -52,10 +56,20 @@ export default function EditProjectPage({ params }: { params: Promise<{ id: stri
       seoDescription: project.seoDescription ?? "",
       isIndexed: project.isIndexed,
       inSitemap: project.inSitemap,
+      featuredImageId: project.featuredImage?.id ?? null,
       categoryIds: project.categories.map((c) => c.id),
       tagIds: project.tags.map((t) => t.id),
     });
+    setFeaturedPreview(project.featuredImage?.url ?? null);
   }, [project]);
+
+  async function onPickFeatured(file: File | undefined) {
+    if (!file) return;
+    const media = await uploadMedia.mutateAsync(file);
+    setForm((f) => (f ? { ...f, featuredImageId: media.id } : f));
+    setFeaturedPreview(media.url);
+    setSaved(false);
+  }
 
   if (isLoading || !form || !project) {
     return <main className="p-xxl text-body-md text-muted">Loading…</main>;
@@ -88,6 +102,7 @@ export default function EditProjectPage({ params }: { params: Promise<{ id: stri
       seoDescription: form.seoDescription || null,
       isIndexed: form.isIndexed,
       inSitemap: form.inSitemap,
+      featuredImageId: form.featuredImageId,
       categoryIds: form.categoryIds,
       tagIds: form.tagIds,
     };
@@ -146,6 +161,47 @@ export default function EditProjectPage({ params }: { params: Promise<{ id: stri
             selected={form.tagIds}
             onToggle={(id2) => set("tagIds", toggleIn(form.tagIds, id2))}
           />
+        </Group>
+
+        <Group title="Featured image">
+          <div className="flex items-center gap-md">
+            {featuredPreview ? (
+              <img
+                src={featuredPreview}
+                alt="Featured preview"
+                className="h-24 w-24 rounded-md object-cover"
+              />
+            ) : (
+              <div className="flex h-24 w-24 items-center justify-center rounded-md border border-border bg-card text-caption text-ink-muted">
+                None
+              </div>
+            )}
+            <div className="flex flex-col gap-xs">
+              <input
+                type="file"
+                accept="image/*"
+                disabled={uploadMedia.isPending}
+                onChange={(e) => onPickFeatured(e.target.files?.[0])}
+                className="text-body-sm text-foreground"
+              />
+              {form.featuredImageId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm((f) => (f ? { ...f, featuredImageId: null } : f));
+                    setFeaturedPreview(null);
+                    setSaved(false);
+                  }}
+                  className="text-caption text-accent-orange hover:underline"
+                >
+                  Remove featured image
+                </button>
+              )}
+            </div>
+          </div>
+          {uploadMedia.isError && (
+            <p className="text-body-sm text-accent-orange">{(uploadMedia.error as Error).message}</p>
+          )}
         </Group>
 
         <Group title="SEO">

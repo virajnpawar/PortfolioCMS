@@ -7,7 +7,7 @@ import type {
   ProjectStatus,
   UpdateProjectInput,
 } from "@portfolio/shared-types";
-import { projectsApi, taxonomyApi } from "@/lib/projects-api";
+import { projectsApi, taxonomyApi, mediaApi } from "@/lib/projects-api";
 
 const keys = {
   all: ["projects"] as const,
@@ -80,4 +80,8 @@ export function useCategories() {
 
 export function useTags() {
   return useQuery({ queryKey: ["tags"], queryFn: () => taxonomyApi.listTags() });
+}
+
+export function useUploadMedia() {
+  return useMutation({ mutationFn: (file: File) => mediaApi.upload(file) });
 }
