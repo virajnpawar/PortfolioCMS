@@ -1,0 +1,2 @@
+
+Create a modern portfolio website. Refer to portfolio-cms-prd.md for product requirements, Technology_Stack.md for tool specifications, and design.md along with guidelines.md for UI standards

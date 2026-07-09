@@ -1,0 +1,28 @@
+{
+  "name": "portfolio-cms",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Self-hosted portfolio website + block-based CMS (monorepo root).",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\" --ignore-path .gitignore",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md}\" --ignore-path .gitignore",
+    "db:generate": "pnpm --filter @portfolio/backend db:generate",
+    "db:migrate": "pnpm --filter @portfolio/backend db:migrate",
+    "seed:owner": "pnpm --filter @portfolio/backend seed:owner"
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2",
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2"
+  }
+}

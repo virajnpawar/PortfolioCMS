@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Theme-flipping surface/text tokens (design.md §Dark Theme Notes). Brand +
+   accent colors live in tailwind.config.ts and do not change across themes. */
+:root {
+  --background: #f6f5f4; /* canvas-soft */
+  --foreground: #000000; /* ink */
+  --card: #ffffff; /* canvas */
+  --border: #e6e6e6; /* hairline */
+  --muted: #615d59; /* ink-muted */
+}
+
+.dark {
+  --background: #191817; /* surface-dark */
+  --foreground: #ffffff;
+  --card: #191817;
+  --border: #615d59; /* ink-muted */
+  --muted: #a39e98; /* ink-faint */
+}
+
+@layer base {
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+  }
+}

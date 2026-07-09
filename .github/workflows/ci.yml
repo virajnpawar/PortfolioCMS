@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm --filter @portfolio/backend db:generate
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+        env:
+          # Dummy values so env validation + Next build pass in CI (no live services).
+          DATABASE_URL: postgresql://user:pass@localhost:5432/ci?schema=public
+          BETTER_AUTH_SECRET: ci-placeholder-secret-please-override-32
+          NEXT_PUBLIC_API_URL: http://localhost:4000
+
+      # Bundle-budget gate (§20): fail the build if the public JS bundle regresses.
+      # Wired to size-limit / @next/bundle-analyzer in Phase 4 once real pages exist.
+      - name: Bundle budget (placeholder)
+        run: echo "Bundle-budget check added in Phase 4."

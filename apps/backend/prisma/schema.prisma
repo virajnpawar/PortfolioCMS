@@ -1,0 +1,209 @@
+// Portfolio CMS — Prisma schema
+// Phase 0: Better Auth models + role. Phase 1: core domain (projects, taxonomy,
+// media stub). Content blocks, share links, analytics, contacts, settings land
+// in later phases per docs/plan.md. Naming follows PRD §11.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Better Auth core models. Better Auth owns these tables; we add `role` to `user`
+// to carry the Owner/Editor RBAC. Single-Owner MVP: exactly one user with
+// role="owner" (enforced at app level).
+// ─────────────────────────────────────────────────────────────────────────────
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  role          String    @default("editor") // "owner" | "editor"
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+
+  // Domain relations (ignored by Better Auth)
+  projects      Project[] @relation("ProjectCreatedBy")
+  media         Media[]   @relation("MediaUploadedBy")
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("verification")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Core domain — Phase 1. PRD §11.3.
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum ProjectStatus {
+  draft
+  published
+  hidden
+  archived
+}
+
+model Project {
+  id       String        @id @default(uuid())
+  title    String
+  slug     String        @unique
+  excerpt  String?
+  status   ProjectStatus @default(draft)
+
+  // Independent flags (A3): a published project can also be featured/private.
+  isFeatured Boolean @default(false)
+  isPrivate  Boolean @default(false)
+
+  // Media
+  featuredImageId String?
+  featuredImage   Media?  @relation("FeaturedImage", fields: [featuredImageId], references: [id])
+  ogImageId       String?
+  ogImage         Media?  @relation("OgImage", fields: [ogImageId], references: [id])
+
+  // Metadata (§15.1)
+  projectUrl              String?
+  githubUrl               String?
+  client                  String?
+  projectType             String?
+  technologies            String[] @default([]) // denormalized display tags (§11.5)
+  colorPalette            Json?
+  fontsUsed               String[] @default([])
+  readingTimeMinutes      Int?
+  estimatedCompletionDate DateTime? @db.Date
+  publishDate             DateTime?
+
+  // SEO (§15.4 / §19)
+  seoTitle       String?
+  seoDescription String?
+  isIndexed      Boolean @default(true)
+  inSitemap      Boolean @default(true)
+
+  // Denormalized counters (§11.5)
+  viewCount Int @default(0)
+  likeCount Int @default(0)
+
+  // Ownership + audit
+  createdById String?
+  createdBy   User?   @relation("ProjectCreatedBy", fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  categories ProjectCategory[]
+  tags       ProjectTag[]
+
+  @@index([status])
+  @@index([isFeatured])
+  @@index([publishDate])
+  @@index([technologies], type: Gin)
+  @@map("projects")
+}
+
+model Category {
+  id          String            @id @default(uuid())
+  name        String
+  slug        String            @unique
+  description String?
+  projects    ProjectCategory[]
+
+  @@map("categories")
+}
+
+model Tag {
+  id       String       @id @default(uuid())
+  name     String
+  slug     String       @unique
+  projects ProjectTag[]
+
+  @@map("tags")
+}
+
+model ProjectCategory {
+  projectId  String
+  categoryId String
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, categoryId])
+  @@map("project_categories")
+}
+
+model ProjectTag {
+  projectId String
+  tagId     String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, tagId])
+  @@map("project_tags")
+}
+
+// Media stub — full upload pipeline (Sharp, variants, R2) lands in Phase 2 (§16.6).
+model Media {
+  id               String   @id @default(uuid())
+  storageKey       String
+  url              String
+  thumbnailUrl     String?
+  originalFilename String
+  mimeType         String
+  sizeBytes        BigInt
+  width            Int?
+  height           Int?
+  altText          String?
+  uploadedById     String?
+  uploadedBy       User?    @relation("MediaUploadedBy", fields: [uploadedById], references: [id])
+  createdAt        DateTime @default(now())
+
+  featuredFor Project[] @relation("FeaturedImage")
+  ogFor       Project[] @relation("OgImage")
+
+  @@map("media")
+}
