@@ -31,27 +31,64 @@ export const blockDataSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("title"), text: z.string() }),
   z.object({ type: z.literal("heading"), text: z.string(), level: z.union([z.literal(2), z.literal(3), z.literal(4)]) }),
   z.object({ type: z.literal("paragraph"), html: z.string() }),
-  z.object({ type: z.literal("image"), mediaId: z.string(), caption: z.string().optional(), alt: z.string().optional() }),
-  z.object({ type: z.literal("gallery"), mediaIds: z.array(z.string()), layout: z.enum(["grid", "carousel"]) }),
+  // `url`/`urls` denormalize the resolved Cloudinary URL(s) at author time so the
+  // public renderer needs no media join. Optional → lenient for legacy/partial data.
+  z.object({ type: z.literal("image"), mediaId: z.string(), url: z.string().optional(), caption: z.string().optional(), alt: z.string().optional() }),
+  z.object({ type: z.literal("gallery"), mediaIds: z.array(z.string()), urls: z.array(z.string()).optional(), layout: z.enum(["grid", "carousel"]) }),
+  // For source "upload", `urlOrMediaId` holds the Cloudinary video URL directly.
   z.object({ type: z.literal("video"), source: z.enum(["upload", "youtube", "vimeo"]), urlOrMediaId: z.string() }),
-  z.object({ type: z.literal("embed"), provider: z.enum(["youtube", "vimeo", "figma", "codepen", "spotify"]), url: z.string().url() }),
+  // `url` is a plain string (not .url()) so a freshly-added block with an empty
+  // URL doesn't fail autosave; the backend host-allowlist runs once it's non-empty.
+  z.object({ type: z.literal("embed"), provider: z.enum(["youtube", "vimeo", "figma", "codepen", "spotify"]), url: z.string() }),
   z.object({ type: z.literal("code"), language: z.string(), code: z.string() }),
   z.object({ type: z.literal("quote"), text: z.string(), attribution: z.string().optional() }),
   z.object({ type: z.literal("divider"), style: z.enum(["solid", "dashed"]) }),
-  z.object({ type: z.literal("button"), label: z.string(), url: z.string().url(), style: z.enum(["primary", "secondary"]) }),
+  z.object({ type: z.literal("button"), label: z.string(), url: z.string(), style: z.enum(["primary", "secondary"]) }),
   z.object({ type: z.literal("spacer"), heightPx: z.number().int().positive() }),
   z.object({ type: z.literal("custom_html"), html: z.string() }),
 ]);
 export type BlockData = z.infer<typeof blockDataSchema>;
 
-export const contentBlockSchema = z.object({
+/**
+ * A single stored block. Blocks live as an embedded ordered array on the Project
+ * document (not a separate collection), so there is no `projectId` — the block is
+ * inside the project. `id` is a client-generated nanoid (stable across reorders);
+ * `position` is re-sequenced from array index server-side on every write.
+ */
+export const blockSchema = z.object({
   id: z.string(),
-  projectId: z.string(),
   type: blockTypeSchema,
   position: z.number().int().nonnegative(),
   data: blockDataSchema,
 });
-export type ContentBlock = z.infer<typeof contentBlockSchema>;
+export type Block = z.infer<typeof blockSchema>;
+
+/** Back-compat alias for the stored block shape. */
+export const contentBlockSchema = blockSchema;
+export type ContentBlock = Block;
+
+/** Upper bound on blocks per project — guards the autosave payload. §16.2 */
+export const MAX_BLOCKS = 200;
+
+/** Autosave PUT body for `/admin/projects/:id/blocks` — the whole ordered array. */
+export const updateBlocksInputSchema = z.object({
+  blocks: z.array(blockSchema).max(MAX_BLOCKS),
+});
+export type UpdateBlocksInput = z.infer<typeof updateBlocksInputSchema>;
+
+/**
+ * Allowlisted hosts per embed/video provider. Shared by backend validation
+ * (reject non-allowlisted embed/video URLs on write) and the public renderer
+ * (only render iframes for these hosts). §16.6 / R10. Matched against the URL's
+ * hostname, allowing an exact match or a subdomain (e.g. `www.youtube.com`).
+ */
+export const EMBED_PROVIDER_HOSTS: Record<string, readonly string[]> = {
+  youtube: ["youtube.com", "youtu.be"],
+  vimeo: ["vimeo.com"],
+  figma: ["figma.com"],
+  codepen: ["codepen.io"],
+  spotify: ["open.spotify.com"],
+};
 
 /** Slug rules. §15.2 */
 export const slugSchema = z
@@ -76,6 +113,7 @@ export const projectSchema = z.object({
   technologies: z.array(z.string()),
   readingTimeMinutes: z.number().int().nonnegative().nullable().optional(),
   viewCount: z.number().int().nonnegative(),
+  blocks: z.array(blockSchema).optional(),
   createdAt: z.string().datetime().or(z.date()),
   updatedAt: z.string().datetime().or(z.date()),
 });

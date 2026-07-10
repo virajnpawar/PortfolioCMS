@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProjectGrid } from "@/components/projects/project-grid";
+import { BlockRenderer } from "@/components/projects/block-renderer";
 import { getProjectBySlug, getRelatedProjects } from "@/lib/public-api";
 
 type Params = Promise<{ slug: string }>;
@@ -54,9 +55,7 @@ export default async function ProjectDetailPage({ params }: { params: Params }) 
           )}
           {project.excerpt && <p className="text-body-md text-foreground">{project.excerpt}</p>}
 
-          <div className="rounded-lg border border-dashed border-border p-lg text-body-sm text-ink-muted">
-            The block-based case-study body renders here once the Content Builder ships (Phase 2).
-          </div>
+          {project.blocks && project.blocks.length > 0 && <BlockRenderer blocks={project.blocks} />}
         </article>
 
         <aside className="flex flex-col gap-md">

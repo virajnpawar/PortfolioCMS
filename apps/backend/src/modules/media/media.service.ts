@@ -5,6 +5,7 @@ import { MEDIA_LIMITS } from "@portfolio/shared-types";
 import { prisma } from "../../lib/prisma.js";
 import { getCloudinary } from "../../lib/cloudinary.js";
 import { Errors } from "../../lib/errors.js";
+import { sanitizeSvg } from "../../lib/sanitize.js";
 
 type UploadedFile = Express.Multer.File;
 
@@ -66,7 +67,11 @@ export const mediaService = {
   /** Upload a buffer to Cloudinary and persist a Media record. §16.6 / B2. */
   async uploadMedia(file: UploadedFile, adminId: string): Promise<Media> {
     const resourceType = assertFileAllowed(file);
-    const result = await uploadBuffer(file.buffer, {
+    // SVGs are executable markup — strip scripts/handlers before they reach
+    // Cloudinary (and later the browser). §16.6 / R10.
+    const buffer =
+      file.mimetype === "image/svg+xml" ? sanitizeSvg(file.buffer) : file.buffer;
+    const result = await uploadBuffer(buffer, {
       folder: "portfolio/projects",
       resource_type: "auto",
       // Cloudinary returns a transformed thumbnail for images; videos get a

@@ -1,4 +1,4 @@
-import type { ProjectStatus } from "@portfolio/shared-types";
+import type { Block, ProjectStatus } from "@portfolio/shared-types";
 
 /** Reference shape for a category/tag as embedded in a project response. */
 export interface TaxonomyRef {
@@ -41,6 +41,7 @@ export interface ProjectView {
   inSitemap: boolean;
   categories: TaxonomyRef[];
   tags: TaxonomyRef[];
+  blocks?: Block[];
   createdAt: string;
   updatedAt: string;
 }

@@ -4,6 +4,7 @@ import { use, useEffect, useState, type FormEvent, type ReactNode } from "react"
 import Link from "next/link";
 import type { ProjectStatus, UpdateProjectInput } from "@portfolio/shared-types";
 import { useCategories, useProject, useSetProjectStatus, useTags, useUpdateProject, useUploadMedia } from "@/hooks/use-projects";
+import { ContentBuilder } from "@/components/admin/content-builder/content-builder";
 
 interface FormState {
   title: string;
@@ -220,6 +221,10 @@ export default function EditProjectPage({ params }: { params: Promise<{ id: stri
           <p className="text-body-sm text-accent-orange">{(update.error as Error).message}</p>
         )}
       </form>
+
+      <section className="mt-xxl border-t border-border pt-xl">
+        <ContentBuilder projectId={id} />
+      </section>
 
       <style>{`
         .fld { border: 1px solid var(--border); background: var(--card); color: var(--foreground);

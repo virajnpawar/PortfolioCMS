@@ -134,6 +134,10 @@ model Project {
   isIndexed      Boolean @default(true)
   inSitemap      Boolean @default(true)
 
+  // Content blocks — embedded ordered array of typed block objects (§16.2).
+  // Shape validated app-side by blockSchema; null is treated as [].
+  blocks Json?
+
   // Denormalized counters (§11.5)
   viewCount Int @default(0)
   likeCount Int @default(0)

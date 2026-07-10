@@ -238,13 +238,15 @@ async function duplicate(id: string, adminId: string) {
       seoTitle: src.seoTitle,
       seoDescription: src.seoDescription,
       createdById: adminId,
+      // Blocks are an embedded array — copy it verbatim (already sanitized on the
+      // source's write, and `null` stays `null`).
+      blocks: src.blocks ?? undefined,
       // Copy the source's M:N sets via the relation API (syncs reverse arrays).
       categories: { connect: src.categoryIds.map((cid) => ({ id: cid })) },
       tags: { connect: src.tagIds.map((tid) => ({ id: tid })) },
     },
     include: projectInclude,
   });
-  // Content blocks are copied in Phase 2 when they exist.
   return toProjectDTO(row);
 }
 
