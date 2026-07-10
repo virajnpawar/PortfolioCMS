@@ -19,13 +19,25 @@ async function main(): Promise<void> {
     return;
   }
 
-  // Create the account through Better Auth so the password is hashed correctly.
-  await auth.api.signUpEmail({
-    body: {
-      name: env.OWNER_NAME ?? "Site Owner",
-      email: env.OWNER_EMAIL,
-      password: env.OWNER_PASSWORD,
-    },
+  // The public sign-up route is disabled (`disableSignUp: true`, A2), so we cannot
+  // use `auth.api.signUpEmail` here. Instead we go through Better Auth's internal
+  // context — the same password hashing + createUser/linkAccount sequence the
+  // sign-up handler runs — so the credential account is byte-identical to a real
+  // sign-up (login will work) while the no-public-registration policy stays intact.
+  const ctx = await auth.$context;
+  const passwordHash = await ctx.password.hash(env.OWNER_PASSWORD);
+
+  const createdUser = await ctx.internalAdapter.createUser({
+    name: env.OWNER_NAME ?? "Site Owner",
+    email: env.OWNER_EMAIL,
+    emailVerified: true,
+  });
+
+  await ctx.internalAdapter.linkAccount({
+    userId: createdUser.id,
+    providerId: "credential",
+    accountId: createdUser.id,
+    password: passwordHash,
   });
 
   // Promote to Owner (role is not client-settable via the API).
