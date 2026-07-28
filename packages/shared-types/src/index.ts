@@ -11,4 +11,5 @@ export * from "./project.js";
 export * from "./taxonomy.js";
 export * from "./media.js";
 export * from "./analytics.js";
+export * from "./share-link.js";
 export * from "./api.js";

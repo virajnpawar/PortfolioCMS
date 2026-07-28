@@ -18,6 +18,11 @@ import {
 } from "./modules/categories-tags/taxonomy.routes.js";
 import { adminMediaRouter } from "./modules/media/media.routes.js";
 import { adminBlocksRouter } from "./modules/content-blocks/blocks.routes.js";
+import {
+  adminShareLinksRouter,
+  projectShareLinksRouter,
+  publicSharedRouter,
+} from "./modules/share-links/share-links.routes.js";
 
 export function createApp(): Express {
   const app = express();
@@ -51,12 +56,15 @@ export function createApp(): Express {
   app.use("/api/v1/projects", publicProjectsRouter);
   app.use("/api/v1/categories", publicCategoriesRouter);
   app.use("/api/v1/tags", publicTagsRouter);
+  app.use("/api/v1/shared", publicSharedRouter); // token-gated project resolver
 
   // Admin (session-gated inside each router)
   // More specific `/blocks` mount first so it handles the request directly
   // instead of falling through the projects router (avoids a double auth check).
   app.use("/api/v1/admin/projects/:projectId/blocks", adminBlocksRouter);
+  app.use("/api/v1/admin/projects/:projectId/share-links", projectShareLinksRouter);
   app.use("/api/v1/admin/projects", adminProjectsRouter);
+  app.use("/api/v1/admin/share-links", adminShareLinksRouter);
   app.use("/api/v1/admin/categories", adminCategoriesRouter);
   app.use("/api/v1/admin/tags", adminTagsRouter);
   app.use("/api/v1/admin/media", adminMediaRouter);

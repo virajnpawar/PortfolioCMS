@@ -154,6 +154,9 @@ model Project {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  // Phase 3 — sharing
+  shareLinks ShareLink[]
+
   @@index([status])
   @@index([isFeatured])
   @@index([publishDate])
@@ -204,4 +207,38 @@ model Media {
   ogFor       Project[] @relation("OgImage")
 
   @@map("media")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Phase 3 — Share Links. Token-gated access to a hidden/private project. Only the
+// SHA-256 hash of the token is stored (raw shown once). §7.3 / §11 / §12.7.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model ShareLink {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  projectId      String    @db.ObjectId
+  project        Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tokenHash      String    @unique
+  createdById    String? // references User.id (string)
+  expiresAt      DateTime? // null = never expires
+  isDisabled     Boolean   @default(false)
+  lastAccessedAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  views ShareLinkView[]
+
+  @@index([projectId])
+  @@map("share_links")
+}
+
+model ShareLinkView {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  shareLinkId String    @db.ObjectId
+  shareLink   ShareLink @relation(fields: [shareLinkId], references: [id], onDelete: Cascade)
+  viewedAt    DateTime  @default(now())
+  ipHash      String?
+  userAgent   String?
+
+  @@index([shareLinkId])
+  @@map("share_link_views")
 }
