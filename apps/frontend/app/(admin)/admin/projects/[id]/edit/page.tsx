@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { ProjectStatus, UpdateProjectInput } from "@portfolio/shared-types";
 import { useCategories, useProject, useSetProjectStatus, useTags, useUpdateProject, useUploadMedia } from "@/hooks/use-projects";
 import { ContentBuilder } from "@/components/admin/content-builder/content-builder";
+import { CreateShareLinkForm, ShareLinkList } from "@/components/admin/share-links";
 
 interface FormState {
   title: string;
@@ -224,6 +225,18 @@ export default function EditProjectPage({ params }: { params: Promise<{ id: stri
 
       <section className="mt-xxl border-t border-border pt-xl">
         <ContentBuilder projectId={id} />
+      </section>
+
+      <section className="mt-xxl border-t border-border pt-xl">
+        <div className="flex flex-col gap-md">
+          <h2 className="font-display text-heading-3 text-foreground">Share Links</h2>
+          <p className="text-body-sm text-ink-muted">
+            Create token-gated share links to let others view this project without signing in.
+            The raw token is shown exactly once on creation.
+          </p>
+          <CreateShareLinkForm projectId={id} />
+          <ShareLinkList projectId={id} />
+        </div>
       </section>
 
       <style>{`
