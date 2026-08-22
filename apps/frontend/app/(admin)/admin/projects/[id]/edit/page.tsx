@@ -6,6 +6,7 @@ import type { ProjectStatus, UpdateProjectInput } from "@portfolio/shared-types"
 import { useCategories, useProject, useSetProjectStatus, useTags, useUpdateProject, useUploadMedia } from "@/hooks/use-projects";
 import { ContentBuilder } from "@/components/admin/content-builder/content-builder";
 import { CreateShareLinkForm, ShareLinkList } from "@/components/admin/share-links";
+import { ProjectStatsSection } from "@/components/admin/analytics";
 
 interface FormState {
   title: string;
@@ -236,6 +237,13 @@ export default function EditProjectPage({ params }: { params: Promise<{ id: stri
           </p>
           <CreateShareLinkForm projectId={id} />
           <ShareLinkList projectId={id} />
+        </div>
+      </section>
+
+      <section className="mt-xxl border-t border-border pt-xl">
+        <div className="flex flex-col gap-md">
+          <h2 className="font-display text-heading-3 text-foreground">Analytics</h2>
+          <ProjectStatsSection projectId={id} />
         </div>
       </section>
 

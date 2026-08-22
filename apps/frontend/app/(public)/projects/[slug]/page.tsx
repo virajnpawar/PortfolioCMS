@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProjectGrid } from "@/components/projects/project-grid";
 import { BlockRenderer } from "@/components/projects/block-renderer";
+import { TrackEventLink, TrackView } from "@/components/projects/track-view";
 import { getProjectBySlug, getRelatedProjects } from "@/lib/public-api";
 
 type Params = Promise<{ slug: string }>;
@@ -31,6 +32,7 @@ export default async function ProjectDetailPage({ params }: { params: Params }) 
 
   return (
     <main className="mx-auto max-w-content px-md py-xxl">
+      <TrackView projectId={project.id} />
       <Link href="/projects" className="text-body-sm text-link hover:underline">
         ← Back to Projects
       </Link>
@@ -74,14 +76,24 @@ export default async function ProjectDetailPage({ params }: { params: Params }) 
 
           <div className="flex flex-col gap-xs">
             {project.projectUrl && (
-              <a href={project.projectUrl} className="rounded-md bg-primary px-md py-xs text-center text-button text-white hover:bg-primary-active">
+              <TrackEventLink
+                projectId={project.id}
+                href={project.projectUrl}
+                label="view_live"
+                className="rounded-md bg-primary px-md py-xs text-center text-button text-white hover:bg-primary-active"
+              >
                 View Live
-              </a>
+              </TrackEventLink>
             )}
             {project.githubUrl && (
-              <a href={project.githubUrl} className="rounded-md border border-border px-md py-xs text-center text-button text-foreground">
+              <TrackEventLink
+                projectId={project.id}
+                href={project.githubUrl}
+                label="github"
+                className="rounded-md border border-border px-md py-xs text-center text-button text-foreground"
+              >
                 GitHub
-              </a>
+              </TrackEventLink>
             )}
           </div>
         </aside>
