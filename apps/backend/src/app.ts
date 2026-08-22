@@ -23,6 +23,10 @@ import {
   projectShareLinksRouter,
   publicSharedRouter,
 } from "./modules/share-links/share-links.routes.js";
+import {
+  adminAnalyticsRouter,
+  publicAnalyticsRouter,
+} from "./modules/analytics/analytics.routes.js";
 
 export function createApp(): Express {
   const app = express();
@@ -57,6 +61,7 @@ export function createApp(): Express {
   app.use("/api/v1/categories", publicCategoriesRouter);
   app.use("/api/v1/tags", publicTagsRouter);
   app.use("/api/v1/shared", publicSharedRouter); // token-gated project resolver
+  app.use("/api/v1/analytics", publicAnalyticsRouter); // public tracking (rate-limited)
 
   // Admin (session-gated inside each router)
   // More specific `/blocks` mount first so it handles the request directly
@@ -68,6 +73,7 @@ export function createApp(): Express {
   app.use("/api/v1/admin/categories", adminCategoriesRouter);
   app.use("/api/v1/admin/tags", adminTagsRouter);
   app.use("/api/v1/admin/media", adminMediaRouter);
+  app.use("/api/v1/admin/analytics", adminAnalyticsRouter);
 
   // Fallthrough + centralized error handling.
   app.use(notFound);

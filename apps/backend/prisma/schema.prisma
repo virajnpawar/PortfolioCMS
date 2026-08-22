@@ -156,6 +156,8 @@ model Project {
 
   // Phase 3 — sharing
   shareLinks ShareLink[]
+  // Phase 3c — analytics
+  projectViews ProjectView[]
 
   @@index([status])
   @@index([isFeatured])
@@ -241,4 +243,33 @@ model ShareLinkView {
 
   @@index([shareLinkId])
   @@map("share_link_views")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Phase 3c — Analytics. Project views track pageview volume (bot-filtered,
+// Redis-deduped); AnalyticsEvent captures link_click/download/outbound_click.
+// §12.6 / R3.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model ProjectView {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  projectId    String   @db.ObjectId
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  viewedAt     DateTime @default(now())
+  ipHash       String?
+  sessionHash  String?
+  referrer     String?
+
+  @@index([projectId, viewedAt])
+  @@map("project_views")
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  eventType String // validated app-side by analyticsEventTypeSchema (Mongo has no Prisma enum)
+  projectId String?  @db.ObjectId
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@map("analytics_events")
 }

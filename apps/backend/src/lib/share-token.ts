@@ -24,7 +24,12 @@ export function hashToken(raw: string): string {
 
 /** Hash an IP with the app secret as salt, so stored analytics never hold raw IPs. */
 export function hashIp(ip: string): string {
-  return createHash("sha256").update(`${ip}:${env.BETTER_AUTH_SECRET}`).digest("hex");
+  return createHash("sha256").update(`ip:${ip}:${env.BETTER_AUTH_SECRET}`).digest("hex");
+}
+
+/** Salted hash of a client session id — pseudonymous, deterministic (so distinct-count works). */
+export function hashSession(raw: string): string {
+  return createHash("sha256").update(`sess:${raw}:${env.BETTER_AUTH_SECRET}`).digest("hex");
 }
 
 /** Pure validity check: enabled and not past its expiry. `expiresAt=null` = never. */
