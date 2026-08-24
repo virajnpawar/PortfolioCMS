@@ -47,7 +47,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Sea
                 href={`/projects?${sp2.toString()}`}
                 className={
                   "rounded-md px-sm py-xxs " +
-                  (n === meta.page ? "bg-primary text-white" : "border border-border text-muted")
+                  (n === meta.page ? "bg-primary text-white" : "border border-border text-muted-foreground")
                 }
               >
                 {n}

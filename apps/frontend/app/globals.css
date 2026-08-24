@@ -18,11 +18,12 @@
   --foreground: #000000; /* ink */
   --card: #ffffff; /* canvas */
   --border: #e6e6e6; /* hairline */
-  --muted: #615d59; /* ink-muted */
+  --muted: #e7e5e4; /* subtle surface (shadcn); muted TEXT lives in --muted-foreground */
   --popover: #ffffff;
   --popover-foreground: #000000;
   --primary-foreground: #ffffff;
-  --secondary-foreground: #ffffff;
+  --secondary: #e7e5e4;
+  --secondary-foreground: #1c1917;
   --muted-foreground: #615d59;
   --accent: #f6f5f4;
   --accent-foreground: #000000;
@@ -37,9 +38,10 @@
   --foreground: #ffffff;
   --card: #191817;
   --border: #615d59; /* ink-muted */
-  --muted: #a39e98; /* ink-faint */
+  --muted: #262524; /* subtle surface (shadcn); muted TEXT lives in --muted-foreground */
   --popover: #191817;
   --popover-foreground: #ffffff;
+  --secondary: #262524;
   --secondary-foreground: #ffffff;
   --muted-foreground: #a39e98;
   --accent: #31302e;

@@ -54,7 +54,7 @@ export function ProjectFilters({ categories }: { categories: CategoryView[] }) {
           onClick={() => apply({ category: undefined })}
           className={
             "rounded-full px-md py-xxs text-body-sm " +
-            (!activeCategory ? "bg-primary text-white" : "border border-border text-muted hover:text-foreground")
+            (!activeCategory ? "bg-primary text-white" : "border border-border text-muted-foreground hover:text-foreground")
           }
         >
           All
@@ -67,7 +67,7 @@ export function ProjectFilters({ categories }: { categories: CategoryView[] }) {
               "rounded-full px-md py-xxs text-body-sm " +
               (activeCategory === c.slug
                 ? "bg-primary text-white"
-                : "border border-border text-muted hover:text-foreground")
+                : "border border-border text-muted-foreground hover:text-foreground")
             }
           >
             {c.name}

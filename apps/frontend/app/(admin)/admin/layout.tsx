@@ -20,7 +20,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (isPending) {
     return (
-      <div className="grid h-screen place-items-center text-body-md text-muted">
+      <div className="grid h-screen place-items-center text-body-md text-muted-foreground">
         <GridLoader color="var(--foreground)" />
       </div>
     );

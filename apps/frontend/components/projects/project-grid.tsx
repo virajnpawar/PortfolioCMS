@@ -6,7 +6,7 @@ export function ProjectGrid({ projects }: { projects: ProjectView[] }) {
   if (projects.length === 0) {
     return (
       <div className="rounded-lg border border-border bg-card p-xxl text-center">
-        <p className="text-body-md text-muted">No projects match your filters.</p>
+        <p className="text-body-md text-muted-foreground">No projects match your filters.</p>
       </div>
     );
   }

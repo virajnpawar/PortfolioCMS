@@ -28,7 +28,7 @@ export function ProjectCard({ project }: { project: ProjectView }) {
       <div className="flex flex-1 flex-col gap-xs p-md">
         {category && <span className="text-eyebrow uppercase text-ink-muted">{category}</span>}
         <h3 className="font-display text-heading-3 text-foreground">{project.title}</h3>
-        {project.excerpt && <p className="line-clamp-2 text-body-sm text-muted">{project.excerpt}</p>}
+        {project.excerpt && <p className="line-clamp-2 text-body-sm text-muted-foreground">{project.excerpt}</p>}
 
         <div className="mt-auto flex flex-wrap items-center gap-xs pt-sm text-caption text-ink-muted">
           {project.technologies.slice(0, 3).map((t) => (

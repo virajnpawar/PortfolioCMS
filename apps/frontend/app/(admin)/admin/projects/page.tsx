@@ -109,7 +109,7 @@ export default function AdminProjectsPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search title, client, tech…"
-          className="min-w-64 max-w-md flex-1"
+          className="min-w-64 max-w-[28rem] flex-1"
         />
         <Select value={sort} onValueChange={(v) => setSort(v as ProjectSort)}>
           <SelectTrigger size="sm" className="w-44">
