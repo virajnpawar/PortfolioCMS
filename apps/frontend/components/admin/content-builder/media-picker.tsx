@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import type { Media } from "@portfolio/shared-types";
 import { useUploadMedia } from "@/hooks/use-projects";
+import { Button } from "@/components/ui/button";
 
 /**
  * Minimal media picker: uploads a new file via the existing media endpoint and
@@ -30,17 +31,12 @@ export function MediaPicker({
 
   return (
     <div className="flex items-center gap-sm">
-      <button
-        type="button"
-        onClick={() => ref.current?.click()}
-        disabled={upload.isPending}
-        className="rounded-md border border-border bg-card px-md py-xs text-body-sm text-foreground hover:border-primary disabled:opacity-60"
-      >
+      <Button type="button" variant="outline" size="sm" onClick={() => ref.current?.click()} disabled={upload.isPending}>
         {upload.isPending ? "Uploading…" : label}
-      </button>
+      </Button>
       <input ref={ref} type="file" accept={accept} hidden onChange={(e) => onFile(e.target.files?.[0])} />
       {upload.isError && (
-        <span className="text-caption text-accent-orange">{(upload.error as Error).message}</span>
+        <span className="text-xs text-destructive">{(upload.error as Error).message}</span>
       )}
     </div>
   );

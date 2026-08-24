@@ -85,7 +85,7 @@ export function ContentBuilder({ projectId }: { projectId: string }) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
 
   if (isLoading || blocks === null) {
-    return <p className="text-body-sm text-ink-muted">Loading content…</p>;
+    return <p className="text-sm text-muted-foreground">Loading content…</p>;
   }
 
   function insert(type: BlockType, at: number) {
@@ -117,7 +117,7 @@ export function ContentBuilder({ projectId }: { projectId: string }) {
   return (
     <div>
       <div className="mb-md flex items-center justify-between">
-        <h2 className="font-display text-heading-3 text-foreground">Content</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-foreground">Content</h2>
         <SaveIndicator state={saveState} />
       </div>
 
@@ -136,7 +136,7 @@ export function ContentBuilder({ projectId }: { projectId: string }) {
       </DndContext>
 
       {blocks.length === 0 && pickerAt === null && (
-        <p className="mt-sm text-body-sm text-ink-muted">No content yet — use “Add block” to start.</p>
+        <p className="mt-sm text-sm text-muted-foreground">No content yet — use “Add block” to start.</p>
       )}
     </div>
   );
@@ -154,7 +154,7 @@ function AddRow({ open, onOpen, onClose, onPick, last }: { open: boolean; onOpen
     <button
       type="button"
       onClick={onOpen}
-      className={`flex items-center justify-center gap-xxs rounded-md border border-dashed border-border py-xxs text-caption text-ink-muted hover:border-primary hover:text-primary ${last ? "" : "opacity-0 hover:opacity-100"}`}
+      className={`flex items-center justify-center gap-xxs rounded-md border border-dashed border-border py-xxs text-xs text-muted-foreground hover:border-primary hover:text-primary ${last ? "" : "opacity-0 hover:opacity-100"}`}
     >
       <Plus size={14} /> Add block
     </button>
@@ -164,10 +164,10 @@ function AddRow({ open, onOpen, onClose, onPick, last }: { open: boolean; onOpen
 function SaveIndicator({ state }: { state: SaveState }) {
   const map = {
     idle: { text: "", cls: "" },
-    saving: { text: "Saving…", cls: "text-ink-muted" },
+    saving: { text: "Saving…", cls: "text-muted-foreground" },
     saved: { text: "Saved ✓", cls: "text-primary" },
-    error: { text: "Save failed — retry with ⌘/Ctrl+S", cls: "text-accent-orange" },
+    error: { text: "Save failed — retry with ⌘/Ctrl+S", cls: "text-destructive" },
   } as const;
   const { text, cls } = map[state];
-  return <span className={`text-caption ${cls}`}>{text}</span>;
+  return <span className={`text-xs ${cls}`}>{text}</span>;
 }

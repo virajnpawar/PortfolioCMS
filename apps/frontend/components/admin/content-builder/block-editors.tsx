@@ -6,14 +6,18 @@ import StarterKit from "@tiptap/starter-kit";
 import LinkExt from "@tiptap/extension-link";
 import type { BlockData } from "@portfolio/shared-types";
 import { MediaPicker } from "./media-picker";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
-const FLD =
-  "w-full rounded-md border border-border bg-card px-sm py-xs text-body-sm text-foreground outline-hidden focus:border-primary";
+// Native controls that stay un-wrapped (number stepper, selects whose option
+// lists are data-driven) share the shadcn input look via this class.
+const NATIVE_FLD =
+  "w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-xxs">
-      <span className="text-caption font-medium text-ink-muted">{label}</span>
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
       {children}
     </label>
   );
@@ -22,7 +26,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 function In({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
   return (
     <Field label={label}>
-      <input className={FLD} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <Input value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
     </Field>
   );
 }
@@ -30,7 +34,7 @@ function In({ label, value, onChange, placeholder }: { label: string; value: str
 function Area({ label, value, onChange, mono }: { label: string; value: string; onChange: (v: string) => void; mono?: boolean }) {
   return (
     <Field label={label}>
-      <textarea className={`${FLD} min-h-24 ${mono ? "font-mono" : ""}`} value={value} onChange={(e) => onChange(e.target.value)} />
+      <Textarea className={`min-h-24 ${mono ? "font-mono" : ""}`} value={value} onChange={(e) => onChange(e.target.value)} />
     </Field>
   );
 }
@@ -38,7 +42,7 @@ function Area({ label, value, onChange, mono }: { label: string; value: string; 
 function Sel<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly T[]; onChange: (v: T) => void }) {
   return (
     <Field label={label}>
-      <select className={FLD} value={value} onChange={(e) => onChange(e.target.value as T)}>
+      <select className={NATIVE_FLD} value={value} onChange={(e) => onChange(e.target.value as T)}>
         {options.map((o) => (
           <option key={o} value={o}>
             {o}
@@ -65,7 +69,7 @@ function ParagraphEditor({ html, onChange }: { html: string; onChange: (html: st
         e.preventDefault();
         on();
       }}
-      className={`rounded px-sm py-xxs text-caption ${active ? "bg-primary text-white" : "text-foreground hover:bg-border"}`}
+      className={`rounded px-sm py-xxs text-xs ${active ? "bg-primary text-white" : "text-foreground hover:bg-border"}`}
     >
       {children}
     </button>
@@ -94,7 +98,7 @@ function ParagraphEditor({ html, onChange }: { html: string; onChange: (html: st
           🔗
         </Btn>
       </div>
-      <EditorContent editor={editor} className="min-h-16 px-sm py-xs text-body-sm text-foreground [&_a]:text-link [&_a]:underline" />
+      <EditorContent editor={editor} className="min-h-16 px-sm py-xs text-sm text-foreground [&_a]:text-primary [&_a]:underline" />
     </div>
   );
 }
@@ -138,7 +142,7 @@ export function BlockEditor({ data, onChange }: { data: BlockData; onChange: (d:
                   <button
                     type="button"
                     onClick={() => onChange({ ...data, mediaIds: data.mediaIds.filter((_, j) => j !== i), urls: (data.urls ?? []).filter((_, j) => j !== i) })}
-                    className="absolute -right-1 -top-1 rounded-full bg-accent-orange px-xxs text-caption text-white"
+                    className="absolute -right-1 -top-1 rounded-full bg-destructive px-xxs text-xs text-white"
                   >
                     ×
                   </button>
@@ -204,7 +208,7 @@ export function BlockEditor({ data, onChange }: { data: BlockData; onChange: (d:
     case "spacer":
       return (
         <Field label="Height (px)">
-          <input type="number" min={8} max={400} className={FLD} value={data.heightPx} onChange={(e) => onChange({ ...data, heightPx: Math.max(1, Number(e.target.value) || 1) })} />
+          <input type="number" min={8} max={400} className={NATIVE_FLD} value={data.heightPx} onChange={(e) => onChange({ ...data, heightPx: Math.max(1, Number(e.target.value) || 1) })} />
         </Field>
       );
 

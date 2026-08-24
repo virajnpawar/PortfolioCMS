@@ -32,15 +32,15 @@ export function BlockItem({
   return (
     <div ref={setNodeRef} style={style} className="rounded-lg border border-border bg-card p-md">
       <div className="mb-sm flex items-center gap-sm">
-        <button type="button" {...attributes} {...listeners} className="cursor-grab text-ink-muted hover:text-foreground" aria-label="Drag to reorder">
+        <button type="button" {...attributes} {...listeners} className="cursor-grab text-muted-foreground hover:text-foreground" aria-label="Drag to reorder">
           <GripVertical size={16} />
         </button>
-        <span className="text-caption font-medium uppercase tracking-wide text-ink-muted">{LABELS[block.type]}</span>
+        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{LABELS[block.type]}</span>
         <div className="ml-auto flex gap-xs">
-          <button type="button" onClick={onDuplicate} className="text-ink-muted hover:text-foreground" aria-label="Duplicate">
+          <button type="button" onClick={onDuplicate} className="text-muted-foreground hover:text-foreground" aria-label="Duplicate">
             <Copy size={14} />
           </button>
-          <button type="button" onClick={requestDelete} className="text-ink-muted hover:text-accent-orange" aria-label="Delete">
+          <button type="button" onClick={requestDelete} className="text-muted-foreground hover:text-destructive" aria-label="Delete">
             <Trash2 size={14} />
           </button>
         </div>

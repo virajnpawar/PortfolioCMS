@@ -3,6 +3,10 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { signIn } from "@/lib/auth-client";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 /**
  * Admin login — minimal, centered, no site chrome (§27.5). Wired to Better Auth's
@@ -30,45 +34,43 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center px-md">
-      <div className="w-full max-w-[24rem] rounded-lg border border-border bg-card p-xl shadow-lift">
-        <h1 className="mb-lg text-center font-display text-heading-2 text-foreground">
-          Portfolio CMS
-        </h1>
+      <Card className="w-full max-w-[24rem] shadow-lift">
+        <CardHeader>
+          <CardTitle className="text-center text-xl font-semibold tracking-tight">
+            Portfolio CMS
+          </CardTitle>
+        </CardHeader>
 
-        <form onSubmit={onSubmit} className="flex flex-col gap-md">
-          <label className="flex flex-col gap-xxs text-body-sm text-muted">
-            Email
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="rounded-xs border border-border bg-card px-sm py-sm text-body-sm text-foreground outline-hidden focus:border-primary"
-            />
-          </label>
+        <CardContent>
+          <form onSubmit={onSubmit} className="flex flex-col gap-md">
+            <Label className="flex-col items-start gap-xxs font-normal text-muted-foreground">
+              Email
+              <Input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </Label>
 
-          <label className="flex flex-col gap-xxs text-body-sm text-muted">
-            Password
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="rounded-xs border border-border bg-card px-sm py-sm text-body-sm text-foreground outline-hidden focus:border-primary"
-            />
-          </label>
+            <Label className="flex-col items-start gap-xxs font-normal text-muted-foreground">
+              Password
+              <Input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </Label>
 
-          {error && <p className="text-body-sm text-accent-orange">{error}</p>}
+            {error && <p className="text-sm text-destructive">{error}</p>}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="mt-xs h-11 rounded-md bg-primary font-sans text-button text-white transition-colors hover:bg-primary-active disabled:opacity-60"
-          >
-            {loading ? "Signing in…" : "Log In"}
-          </button>
-        </form>
-      </div>
+            <Button type="submit" disabled={loading} className="mt-xs h-11">
+              {loading ? "Signing in…" : "Log In"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
     </main>
   );
 }
