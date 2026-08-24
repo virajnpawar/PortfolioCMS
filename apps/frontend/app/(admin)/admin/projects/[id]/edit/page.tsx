@@ -2,11 +2,24 @@
 
 import { use, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import type { ProjectStatus, UpdateProjectInput } from "@portfolio/shared-types";
 import { useCategories, useProject, useSetProjectStatus, useTags, useUpdateProject, useUploadMedia } from "@/hooks/use-projects";
 import { ContentBuilder } from "@/components/admin/content-builder/content-builder";
 import { CreateShareLinkForm, ShareLinkList } from "@/components/admin/share-links";
 import { ProjectStatsSection } from "@/components/admin/analytics";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import GridLoader from "@/components/smoothui/grid-loader";
 
 interface FormState {
   title: string;
@@ -75,7 +88,11 @@ export default function EditProjectPage({ params }: { params: Promise<{ id: stri
   }
 
   if (isLoading || !form || !project) {
-    return <main className="p-xxl text-body-md text-muted">Loading…</main>;
+    return (
+      <main className="p-xxl">
+        <GridLoader color="var(--foreground)" />
+      </main>
+    );
   }
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
@@ -109,33 +126,41 @@ export default function EditProjectPage({ params }: { params: Promise<{ id: stri
       categoryIds: form.categoryIds,
       tagIds: form.tagIds,
     };
-    await update.mutateAsync(payload);
-    setSaved(true);
+    try {
+      await update.mutateAsync(payload);
+      setSaved(true);
+      toast.success("Project saved");
+    } catch {
+      toast.error("Couldn't save project");
+    }
   }
 
   return (
-    <main className="mx-auto max-w-2xl p-xxl">
-      <div className="mb-lg flex items-center justify-between">
-        <Link href="/admin/projects" className="text-body-sm text-link hover:underline">
-          ← Projects
-        </Link>
+    <main className="mx-auto flex max-w-2xl flex-col gap-xl p-xxl">
+      <div className="flex items-center justify-between">
+        <Button variant="ghost" size="sm" asChild>
+          <Link href="/admin/projects">← Projects</Link>
+        </Button>
         <div className="flex items-center gap-sm">
           <StatusSelect
             value={project.status}
-            onChange={(status) => setStatus.mutate({ id, status })}
+            onChange={(status) =>
+              setStatus.mutate(
+                { id, status },
+                {
+                  onSuccess: () => toast.success(`Status → ${status}`),
+                  onError: () => toast.error("Couldn't update status"),
+                },
+              )
+            }
           />
-          <button
-            form="edit-form"
-            type="submit"
-            disabled={update.isPending}
-            className="rounded-md bg-primary px-lg py-sm text-button text-white hover:bg-primary-active disabled:opacity-60"
-          >
+          <Button type="submit" form="edit-form" disabled={update.isPending}>
             {update.isPending ? "Saving…" : saved ? "Saved ✓" : "Save"}
-          </button>
+          </Button>
         </div>
       </div>
 
-      <h1 className="mb-lg font-display text-heading-1 text-foreground">{form.title || "Untitled"}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight text-foreground">{form.title || "Untitled"}</h1>
 
       <form id="edit-form" onSubmit={onSubmit} className="flex flex-col gap-md">
         <Group title="Basics" defaultOpen>
@@ -172,20 +197,20 @@ export default function EditProjectPage({ params }: { params: Promise<{ id: stri
               <img
                 src={featuredPreview}
                 alt="Featured preview"
-                className="h-24 w-24 rounded-md object-cover"
+                className="size-24 rounded-md object-cover"
               />
             ) : (
-              <div className="flex h-24 w-24 items-center justify-center rounded-md border border-border bg-card text-caption text-ink-muted">
+              <div className="flex size-24 items-center justify-center rounded-md border border-border bg-card text-xs text-muted-foreground">
                 None
               </div>
             )}
             <div className="flex flex-col gap-xs">
-              <input
+              <Input
                 type="file"
                 accept="image/*"
                 disabled={uploadMedia.isPending}
                 onChange={(e) => onPickFeatured(e.target.files?.[0])}
-                className="text-body-sm text-foreground"
+                className="w-auto max-w-full py-1 file:mr-3 file:border-0 file:bg-transparent file:text-sm file:font-medium"
               />
               {form.featuredImageId && (
                 <button
@@ -195,7 +220,7 @@ export default function EditProjectPage({ params }: { params: Promise<{ id: stri
                     setFeaturedPreview(null);
                     setSaved(false);
                   }}
-                  className="text-caption text-accent-orange hover:underline"
+                  className="text-left text-xs text-destructive hover:underline"
                 >
                   Remove featured image
                 </button>
@@ -203,7 +228,7 @@ export default function EditProjectPage({ params }: { params: Promise<{ id: stri
             </div>
           </div>
           {uploadMedia.isError && (
-            <p className="text-body-sm text-accent-orange">{(uploadMedia.error as Error).message}</p>
+            <p className="text-sm text-destructive">{(uploadMedia.error as Error).message}</p>
           )}
         </Group>
 
@@ -220,18 +245,18 @@ export default function EditProjectPage({ params }: { params: Promise<{ id: stri
         </Group>
 
         {update.isError && (
-          <p className="text-body-sm text-accent-orange">{(update.error as Error).message}</p>
+          <p className="text-sm text-destructive">{(update.error as Error).message}</p>
         )}
       </form>
 
-      <section className="mt-xxl border-t border-border pt-xl">
+      <section className="border-t border-border pt-xl">
         <ContentBuilder projectId={id} />
       </section>
 
-      <section className="mt-xxl border-t border-border pt-xl">
+      <section className="border-t border-border pt-xl">
         <div className="flex flex-col gap-md">
-          <h2 className="font-display text-heading-3 text-foreground">Share Links</h2>
-          <p className="text-body-sm text-ink-muted">
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">Share Links</h2>
+          <p className="text-sm text-muted-foreground">
             Create token-gated share links to let others view this project without signing in.
             The raw token is shown exactly once on creation.
           </p>
@@ -240,18 +265,12 @@ export default function EditProjectPage({ params }: { params: Promise<{ id: stri
         </div>
       </section>
 
-      <section className="mt-xxl border-t border-border pt-xl">
+      <section className="border-t border-border pt-xl">
         <div className="flex flex-col gap-md">
-          <h2 className="font-display text-heading-3 text-foreground">Analytics</h2>
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">Analytics</h2>
           <ProjectStatsSection projectId={id} />
         </div>
       </section>
-
-      <style>{`
-        .fld { border: 1px solid var(--border); background: var(--card); color: var(--foreground);
-          border-radius: 4px; padding: 8px 12px; font-size: 15px; outline: none; width: 100%; }
-        .fld:focus { border-color: #1e00ff; }
-      `}</style>
     </main>
   );
 }
@@ -259,7 +278,7 @@ export default function EditProjectPage({ params }: { params: Promise<{ id: stri
 function Group({ title, defaultOpen, children }: { title: string; defaultOpen?: boolean; children: ReactNode }) {
   return (
     <details open={defaultOpen} className="rounded-lg border border-border bg-card p-md">
-      <summary className="cursor-pointer text-body-md font-semibold text-foreground">{title}</summary>
+      <summary className="cursor-pointer text-sm font-medium text-foreground">{title}</summary>
       <div className="mt-md flex flex-col gap-md">{children}</div>
     </details>
   );
@@ -267,28 +286,28 @@ function Group({ title, defaultOpen, children }: { title: string; defaultOpen?: 
 
 function Text({ label, value, onChange, hint }: { label: string; value: string; onChange: (v: string) => void; hint?: string }) {
   return (
-    <label className="flex flex-col gap-xxs">
-      <span className="text-body-sm font-medium text-foreground">{label}</span>
-      <input value={value} onChange={(e) => onChange(e.target.value)} className="fld" />
-      {hint && <span className="text-caption text-ink-muted">{hint}</span>}
-    </label>
+    <Label className="flex-col items-start gap-xxs">
+      <span className="text-sm font-medium text-foreground">{label}</span>
+      <Input value={value} onChange={(e) => onChange(e.target.value)} />
+      {hint && <span className="text-xs font-normal text-muted-foreground">{hint}</span>}
+    </Label>
   );
 }
 
 function TextArea({ label, value, onChange, hint }: { label: string; value: string; onChange: (v: string) => void; hint?: string }) {
   return (
-    <label className="flex flex-col gap-xxs">
-      <span className="text-body-sm font-medium text-foreground">{label}</span>
-      <textarea value={value} onChange={(e) => onChange(e.target.value)} className="fld min-h-20" />
-      {hint && <span className="text-caption text-ink-muted">{hint}</span>}
-    </label>
+    <Label className="flex-col items-start gap-xxs">
+      <span className="text-sm font-medium text-foreground">{label}</span>
+      <Textarea className="min-h-20" value={value} onChange={(e) => onChange(e.target.value)} />
+      {hint && <span className="text-xs font-normal text-muted-foreground">{hint}</span>}
+    </Label>
   );
 }
 
 function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex items-center gap-sm text-body-sm text-foreground">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    <label className="flex items-center gap-sm text-sm text-foreground">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-4 accent-primary" />
       {label}
     </label>
   );
@@ -307,25 +326,22 @@ function ChipPicker({
 }) {
   return (
     <div className="flex flex-col gap-xxs">
-      <span className="text-body-sm font-medium text-foreground">{label}</span>
+      <span className="text-sm font-medium text-foreground">{label}</span>
       {options.length === 0 ? (
-        <span className="text-caption text-ink-muted">None yet.</span>
+        <span className="text-xs text-muted-foreground">None yet.</span>
       ) : (
         <div className="flex flex-wrap gap-xs">
           {options.map((o) => (
-            <button
+            <Button
               key={o.id}
               type="button"
+              size="sm"
+              variant={selected.includes(o.id) ? "default" : "outline"}
+              className="rounded-full"
               onClick={() => onToggle(o.id)}
-              className={
-                "rounded-full px-md py-xxs text-caption " +
-                (selected.includes(o.id)
-                  ? "bg-primary text-white"
-                  : "border border-border text-muted hover:text-foreground")
-              }
             >
               {o.label}
-            </button>
+            </Button>
           ))}
         </div>
       )}
@@ -335,15 +351,16 @@ function ChipPicker({
 
 function StatusSelect({ value, onChange }: { value: ProjectStatus; onChange: (s: ProjectStatus) => void }) {
   return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value as ProjectStatus)}
-      className="rounded-md border border-border bg-card px-sm py-xs text-body-sm text-foreground"
-    >
-      <option value="draft">Draft</option>
-      <option value="published">Published</option>
-      <option value="hidden">Hidden</option>
-      <option value="archived">Archived</option>
-    </select>
+    <Select value={value} onValueChange={(v) => onChange(v as ProjectStatus)}>
+      <SelectTrigger size="sm" className="w-36">
+        <SelectValue placeholder="Status" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="draft">Draft</SelectItem>
+        <SelectItem value="published">Published</SelectItem>
+        <SelectItem value="hidden">Hidden</SelectItem>
+        <SelectItem value="archived">Archived</SelectItem>
+      </SelectContent>
+    </Select>
   );
 }

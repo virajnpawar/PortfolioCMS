@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Eye, EyeOff, MoreHorizontal, Trash2, Copy } from "lucide-react";
 import type { ProjectSort, ProjectStatus } from "@portfolio/shared-types";
 import {
   useAdminProjects,
@@ -10,6 +11,41 @@ import {
   useSetProjectStatus,
 } from "@/hooks/use-projects";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import GridLoader from "@/components/smoothui/grid-loader";
+import PowerOffSlide from "@/components/smoothui/power-off-slide";
+import { toast } from "sonner";
 
 const STATUS_TABS: Array<{ value: ProjectStatus | "all"; label: string }> = [
   { value: "all", label: "All" },
@@ -20,16 +56,17 @@ const STATUS_TABS: Array<{ value: ProjectStatus | "all"; label: string }> = [
 ];
 
 const STATUS_BADGE: Record<ProjectStatus, string> = {
-  draft: "bg-ink-faint/20 text-ink-muted",
+  draft: "bg-muted text-muted-foreground",
   published: "bg-primary/10 text-primary",
   hidden: "bg-accent-orange/15 text-accent-orange",
-  archived: "bg-foreground/10 text-muted",
+  archived: "bg-foreground/10 text-muted-foreground",
 };
 
 export default function AdminProjectsPage() {
   const [tab, setTab] = useState<ProjectStatus | "all">("all");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<ProjectSort>("newest");
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
 
   const { data, isLoading, isError, error } = useAdminProjects({
     status: tab === "all" ? undefined : tab,
@@ -43,144 +80,185 @@ export default function AdminProjectsPage() {
   const setStatus = useSetProjectStatus();
 
   return (
-    <main className="mx-auto max-w-content p-xxl">
-      <div className="mb-lg flex items-center justify-between">
-        <h1 className="font-display text-heading-1 text-foreground">Projects</h1>
-        <Link
-          href="/admin/projects/new"
-          className="rounded-md bg-primary px-lg py-sm text-button text-white hover:bg-primary-active"
-        >
-          + Add Project
-        </Link>
+    <main className="mx-auto flex max-w-content flex-col gap-xl p-xxl">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Projects</h1>
+        <Button asChild>
+          <Link href="/admin/projects/new">+ Add Project</Link>
+        </Button>
       </div>
 
       {/* Filter chips */}
-      <div className="mb-md flex flex-wrap gap-xs">
+      <div className="flex flex-wrap gap-xs">
         {STATUS_TABS.map((t) => (
-          <button
+          <Button
             key={t.value}
+            variant={tab === t.value ? "default" : "outline"}
+            size="sm"
+            className="rounded-full"
             onClick={() => setTab(t.value)}
-            className={cn(
-              "rounded-full px-md py-xxs text-body-sm transition-colors",
-              tab === t.value
-                ? "bg-primary text-white"
-                : "border border-border text-muted hover:text-foreground",
-            )}
           >
             {t.label}
-          </button>
+          </Button>
         ))}
       </div>
 
       {/* Search + sort */}
-      <div className="mb-lg flex flex-wrap gap-sm">
-        <input
+      <div className="flex flex-wrap gap-sm">
+        <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search title, client, tech…"
-          className="min-w-64 flex-1 rounded-xs border border-border bg-card px-sm py-xs text-body-sm text-foreground outline-hidden focus:border-primary"
+          className="min-w-64 max-w-md flex-1"
         />
-        <select
-          value={sort}
-          onChange={(e) => setSort(e.target.value as ProjectSort)}
-          className="rounded-xs border border-border bg-card px-sm py-xs text-body-sm text-foreground"
-        >
-          <option value="newest">Newest</option>
-          <option value="oldest">Oldest</option>
-          <option value="most_viewed">Most viewed</option>
-          <option value="alphabetical">A–Z</option>
-          <option value="featured">Featured</option>
-        </select>
+        <Select value={sort} onValueChange={(v) => setSort(v as ProjectSort)}>
+          <SelectTrigger size="sm" className="w-44">
+            <SelectValue placeholder="Sort" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="newest">Newest</SelectItem>
+            <SelectItem value="oldest">Oldest</SelectItem>
+            <SelectItem value="most_viewed">Most viewed</SelectItem>
+            <SelectItem value="alphabetical">A–Z</SelectItem>
+            <SelectItem value="featured">Featured</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
-      {isLoading && <p className="text-body-md text-muted">Loading projects…</p>}
-      {isError && (
-        <p className="text-body-md text-accent-orange">
-          {(error as Error)?.message ?? "Failed to load projects."}
-        </p>
-      )}
+      {isLoading && <GridLoader color="var(--foreground)" />}
+      {isError && <p className="text-sm text-destructive">{(error as Error)?.message ?? "Failed to load projects."}</p>}
 
       {data && data.data.length === 0 && (
         <div className="rounded-lg border border-border bg-card p-xxl text-center">
-          <p className="text-body-md text-muted">No projects yet.</p>
-          <Link href="/admin/projects/new" className="mt-sm inline-block text-link underline">
+          <p className="text-sm text-muted-foreground">No projects yet.</p>
+          <Link href="/admin/projects/new" className="mt-sm inline-block text-primary underline">
             Create your first project
           </Link>
         </div>
       )}
 
       {data && data.data.length > 0 && (
-        <div className="overflow-hidden rounded-lg border border-border">
-          <table className="w-full border-collapse bg-card text-left">
-            <thead>
-              <tr className="border-b border-border text-caption uppercase tracking-wide text-ink-muted">
-                <th className="px-md py-sm font-semibold">Title</th>
-                <th className="px-md py-sm font-semibold">Status</th>
-                <th className="px-md py-sm font-semibold">Views</th>
-                <th className="px-md py-sm font-semibold">Updated</th>
-                <th className="px-md py-sm text-right font-semibold">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div className="rounded-lg border border-border">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>Title</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Views</TableHead>
+                <TableHead>Updated</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {data.data.map((p) => (
-                <tr key={p.id} className="border-b border-border text-body-sm">
-                  <td className="px-md py-sm">
+                <TableRow key={p.id}>
+                  <TableCell>
                     <Link href={`/admin/projects/${p.id}/edit`} className="font-medium text-foreground hover:text-primary">
                       {p.title}
                     </Link>
                     {p.isFeatured && <span className="ml-xs text-caption text-accent-pink">★</span>}
-                  </td>
-                  <td className="px-md py-sm">
-                    <span className={cn("rounded-full px-sm py-xxs text-caption", STATUS_BADGE[p.status])}>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="secondary" className={STATUS_BADGE[p.status]}>
                       {p.status}
-                    </span>
-                  </td>
-                  <td className="px-md py-sm text-muted">{p.viewCount}</td>
-                  <td className="px-md py-sm text-muted">
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums text-muted-foreground">{p.viewCount}</TableCell>
+                  <TableCell className="text-muted-foreground">
                     {new Date(p.updatedAt).toLocaleDateString()}
-                  </td>
-                  <td className="px-md py-sm text-right">
-                    <div className="flex justify-end gap-sm text-caption">
-                      {p.status !== "published" ? (
-                        <button
-                          onClick={() => setStatus.mutate({ id: p.id, status: "published" })}
-                          className="text-primary hover:underline"
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" aria-label={`Actions for ${p.title}`}>
+                          <MoreHorizontal className="size-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {p.status !== "published" ? (
+                          <DropdownMenuItem
+                            onClick={() =>
+                              setStatus.mutate(
+                                { id: p.id, status: "published" },
+                                {
+                                  onSuccess: () => toast.success(`"${p.title}" published`),
+                                  onError: () => toast.error("Couldn't publish project"),
+                                },
+                              )
+                            }
+                          >
+                            <Eye /> Publish
+                          </DropdownMenuItem>
+                        ) : (
+                          <DropdownMenuItem
+                            onClick={() =>
+                              setStatus.mutate(
+                                { id: p.id, status: "hidden" },
+                                {
+                                  onSuccess: () => toast.success(`"${p.title}" hidden`),
+                                  onError: () => toast.error("Couldn't hide project"),
+                                },
+                              )
+                            }
+                          >
+                            <EyeOff /> Hide
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuItem
+                          onClick={() =>
+                            dup.mutate(p.id, {
+                              onSuccess: () => toast.success(`Duplicated "${p.title}"`),
+                              onError: () => toast.error("Couldn't duplicate project"),
+                            })
+                          }
                         >
-                          Publish
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => setStatus.mutate({ id: p.id, status: "hidden" })}
-                          className="text-muted hover:underline"
-                        >
-                          Hide
-                        </button>
-                      )}
-                      <button onClick={() => dup.mutate(p.id)} className="text-muted hover:underline">
-                        Duplicate
-                      </button>
-                      <button
-                        onClick={() => {
-                          if (confirm(`Delete "${p.title}"? This cannot be undone.`)) del.mutate(p.id);
-                        }}
-                        className="text-accent-orange hover:underline"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
+                          <Copy /> Duplicate
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem variant="destructive" onClick={() => setDeleteTarget({ id: p.id, title: p.title })}>
+                          <Trash2 /> Delete…
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 
       {data && data.meta.totalPages > 1 && (
-        <p className="mt-md text-caption text-muted">
+        <p className="text-xs text-muted-foreground">
           Page {data.meta.page} of {data.meta.totalPages} · {data.meta.total} total
         </p>
       )}
+
+      {/* Destructive confirm: slide-to-delete instead of window.confirm */}
+      <Dialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete “{deleteTarget?.title}”?</DialogTitle>
+            <DialogDescription>
+              This permanently removes the project and cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <PowerOffSlide
+            label="Slide to delete"
+            disabled={del.isPending}
+            onPowerOff={() => {
+              if (!deleteTarget) return;
+              del.mutate(deleteTarget.id, {
+                onSuccess: () => {
+                  toast.success(`Deleted "${deleteTarget.title}"`);
+                  setDeleteTarget(null);
+                },
+                onError: () => toast.error("Couldn't delete project"),
+              });
+            }}
+          />
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }
