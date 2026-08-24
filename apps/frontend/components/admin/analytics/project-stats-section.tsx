@@ -3,16 +3,17 @@
 import { useProjectAnalytics } from "@/hooks/use-analytics";
 import { StatCard } from "./stat-card";
 import { ViewsChart } from "./views-chart";
+import GridLoader from "@/components/smoothui/grid-loader";
 
 /** Compact per-project analytics block for the project edit page. */
 export function ProjectStatsSection({ projectId }: { projectId: string }) {
   const { data, isLoading, isError } = useProjectAnalytics(projectId);
 
   if (isLoading) {
-    return <p className="text-body-sm text-ink-muted">Loading stats…</p>;
+    return <GridLoader color="var(--foreground)" size="sm" />;
   }
   if (isError || !data) {
-    return <p className="text-body-sm text-accent-orange">Couldn't load analytics.</p>;
+    return <p className="text-sm text-destructive">Couldn't load analytics.</p>;
   }
 
   return (

@@ -45,10 +45,10 @@ function ChartTooltip({ active, payload }: { active?: boolean; payload?: Tooltip
 export function ViewsChart({ data, height = 260 }: { data: DailyView[]; height?: number }) {
   const { series, isDark, mounted } = useSeriesTheme();
 
-  if (!mounted) return <div style={{ height }} className="rounded-lg border border-border bg-card" />;
+  if (!mounted) return <div style={{ height }} className="rounded-xl border border-border bg-card" />;
   if (!data.length) {
     return (
-      <p style={{ height }} className="flex items-center justify-center rounded-lg border border-border bg-card text-body-sm text-ink-muted">
+      <p style={{ height }} className="flex items-center justify-center rounded-xl border border-border bg-card text-sm text-muted-foreground">
         No views recorded yet.
       </p>
     );
@@ -92,10 +92,10 @@ export function ViewsChart({ data, height = 260 }: { data: DailyView[]; height?:
       </ResponsiveContainer>
 
       <details className="mt-xs">
-        <summary className="cursor-pointer text-caption text-link">View as table</summary>
-        <table className="mt-xs w-full max-w-60 text-caption">
+        <summary className="cursor-pointer text-xs text-primary">View as table</summary>
+        <table className="mt-xs w-full max-w-60 text-xs">
           <thead>
-            <tr className="text-left text-ink-muted">
+            <tr className="text-left text-muted-foreground">
               <th scope="col" className="py-xxs font-medium">Date</th>
               <th scope="col" className="py-xxs text-right font-medium">Views</th>
             </tr>
@@ -103,7 +103,7 @@ export function ViewsChart({ data, height = 260 }: { data: DailyView[]; height?:
           <tbody>
             {data.map((d) => (
               <tr key={d.date}>
-                <td className="py-xxs text-ink-muted">{formatDay(d.date)}</td>
+                <td className="py-xxs text-muted-foreground">{formatDay(d.date)}</td>
                 <td className="py-xxs text-right tabular-nums text-foreground">{d.count}</td>
               </tr>
             ))}

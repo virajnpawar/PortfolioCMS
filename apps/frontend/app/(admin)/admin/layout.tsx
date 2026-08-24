@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/auth-client";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
+import GridLoader from "@/components/smoothui/grid-loader";
 
 /**
  * Admin shell + auth guard. Applies to /admin/* only (login lives at /login,
@@ -18,7 +19,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }, [isPending, session, router]);
 
   if (isPending) {
-    return <div className="grid h-screen place-items-center text-body-md text-muted">Loading…</div>;
+    return (
+      <div className="grid h-screen place-items-center text-body-md text-muted">
+        <GridLoader color="var(--foreground)" />
+      </div>
+    );
   }
   if (!session) return null; // redirecting
 
