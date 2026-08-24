@@ -29,7 +29,7 @@ export function TokenRevealModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="mx-4 w-full max-w-md rounded-lg border border-border bg-card p-xl shadow-lg">
+      <div className="mx-4 w-full max-w-[28rem] rounded-lg border border-border bg-card p-xl shadow-lg">
         <h3 className="mb-xs font-display text-heading-3 text-foreground">Share Link Created</h3>
         <p className="mb-md text-body-sm text-ink-muted">
           Copy the link below and send it to your recipient.{" "}

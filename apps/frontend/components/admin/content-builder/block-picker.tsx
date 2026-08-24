@@ -21,7 +21,7 @@ export function BlockPicker({ onPick, onClose }: { onPick: (type: BlockType) => 
           else if (e.key === "Escape") onClose();
         }}
         placeholder="Search blocks…"
-        className="mb-xs w-full rounded-md border border-border bg-card px-sm py-xs text-body-sm text-foreground outline-none focus:border-primary"
+        className="mb-xs w-full rounded-md border border-border bg-card px-sm py-xs text-body-sm text-foreground outline-hidden focus:border-primary"
       />
       <ul className="max-h-64 overflow-auto">
         {items.map((d) => (

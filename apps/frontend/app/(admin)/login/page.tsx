@@ -30,7 +30,7 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center px-md">
-      <div className="w-full max-w-sm rounded-lg border border-border bg-card p-xl shadow-lift">
+      <div className="w-full max-w-[24rem] rounded-lg border border-border bg-card p-xl shadow-lift">
         <h1 className="mb-lg text-center font-display text-heading-2 text-foreground">
           Portfolio CMS
         </h1>
@@ -43,7 +43,7 @@ export default function LoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="rounded-xs border border-border bg-card px-sm py-sm text-body-sm text-foreground outline-none focus:border-primary"
+              className="rounded-xs border border-border bg-card px-sm py-sm text-body-sm text-foreground outline-hidden focus:border-primary"
             />
           </label>
 
@@ -54,7 +54,7 @@ export default function LoginPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="rounded-xs border border-border bg-card px-sm py-sm text-body-sm text-foreground outline-none focus:border-primary"
+              className="rounded-xs border border-border bg-card px-sm py-sm text-body-sm text-foreground outline-hidden focus:border-primary"
             />
           </label>
 

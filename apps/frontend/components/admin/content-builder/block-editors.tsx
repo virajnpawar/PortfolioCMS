@@ -8,7 +8,7 @@ import type { BlockData } from "@portfolio/shared-types";
 import { MediaPicker } from "./media-picker";
 
 const FLD =
-  "w-full rounded-md border border-border bg-card px-sm py-xs text-body-sm text-foreground outline-none focus:border-primary";
+  "w-full rounded-md border border-border bg-card px-sm py-xs text-body-sm text-foreground outline-hidden focus:border-primary";
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (

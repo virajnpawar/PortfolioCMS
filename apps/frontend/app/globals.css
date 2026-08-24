@@ -1,15 +1,34 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+/* Legacy JS config (design.md tokens) loaded explicitly — Tailwind v4 no longer
+   auto-detects it. Single source of truth for brand/accent colors, type scale,
+   spacing, radii. Public site depends on these values staying identical. */
+@config "../tailwind.config.ts";
+
+/* Class-based dark mode (next-themes attribute="class"). */
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* Theme-flipping surface/text tokens (design.md §Dark Theme Notes). Brand +
-   accent colors live in tailwind.config.ts and do not change across themes. */
+   accent colors live in tailwind.config.ts and do not change across themes.
+   The --* shadcn semantic vars (primary-foreground, muted-foreground, ring, …)
+   are consumed by components/ui/* on ADMIN surfaces only. */
 :root {
   --background: #f6f5f4; /* canvas-soft */
   --foreground: #000000; /* ink */
   --card: #ffffff; /* canvas */
   --border: #e6e6e6; /* hairline */
   --muted: #615d59; /* ink-muted */
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+  --primary-foreground: #ffffff;
+  --secondary-foreground: #ffffff;
+  --muted-foreground: #615d59;
+  --accent: #f6f5f4;
+  --accent-foreground: #000000;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --input: #e6e6e6;
+  --ring: #1e00ff;
 }
 
 .dark {
@@ -18,6 +37,15 @@
   --card: #191817;
   --border: #615d59; /* ink-muted */
   --muted: #a39e98; /* ink-faint */
+  --popover: #191817;
+  --popover-foreground: #ffffff;
+  --secondary-foreground: #ffffff;
+  --muted-foreground: #a39e98;
+  --accent: #31302e;
+  --accent-foreground: #ffffff;
+  --destructive-foreground: #ffffff;
+  --input: #615d59;
+  --ring: #078bff;
 }
 
 @layer base {

@@ -16,7 +16,8 @@ export default function HomePage() {
         The foundation is live.
       </h1>
 
-      <p className="max-w-xl font-sans text-body-md text-ink-muted">
+      {/* v4 note: max-w-xl resolves from the spacing scale now (28px) — pin the v3 container size explicitly */}
+      <p className="max-w-[36rem] font-sans text-body-md text-ink-muted">
         Monorepo, design tokens, Express API, Better Auth, and Prisma are wired up.
         Project CRUD and the block-based Content Builder come next.
       </p>

@@ -25,6 +25,7 @@ const config: Config = {
         "surface-dark": "#191817",
         link: "#0075de",
         accent: {
+          DEFAULT: "var(--accent)", // shadcn semantic (hover/selected fills); design.md scale below preserved
           sky: "#62aef0",
           purple: "#d6b6f6",
           pink: "#ff0098",
@@ -39,6 +40,19 @@ const config: Config = {
         card: "var(--card)",
         border: "var(--border)",
         muted: "var(--muted)",
+        // shadcn/ui semantic tokens (ADMIN surfaces only) — values flip in
+        // app/globals.css :root/.dark. Existing accent/secondary above are
+        // design.md brand tokens and stay untouched.
+        popover: "var(--popover)",
+        "popover-foreground": "var(--popover-foreground)",
+        "primary-foreground": "var(--primary-foreground)",
+        "secondary-foreground": "var(--secondary-foreground)",
+        "muted-foreground": "var(--muted-foreground)",
+        "accent-foreground": "var(--accent-foreground)",
+        destructive: "var(--destructive)",
+        "destructive-foreground": "var(--destructive-foreground)",
+        input: "var(--input)",
+        ring: "var(--ring)",
       },
       fontFamily: {
         display: ["var(--font-averia)", "Georgia", "serif"],

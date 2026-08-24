@@ -36,7 +36,7 @@ export function ProjectFilters({ categories }: { categories: CategoryView[] }) {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search projects…"
-          className="min-w-64 flex-1 rounded-xs border border-border bg-card px-sm py-xs text-body-sm text-foreground outline-none focus:border-primary"
+          className="min-w-64 flex-1 rounded-xs border border-border bg-card px-sm py-xs text-body-sm text-foreground outline-hidden focus:border-primary"
         />
         <select
           value={sort}
