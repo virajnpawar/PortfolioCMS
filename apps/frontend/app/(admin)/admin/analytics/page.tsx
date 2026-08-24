@@ -2,6 +2,7 @@
 
 import { useAnalyticsOverview } from "@/hooks/use-analytics";
 import { StatCard, ViewsChart, TopProjectsTable } from "@/components/admin/analytics";
+import GridLoader from "@/components/smoothui/grid-loader";
 
 /** Site-wide analytics dashboard (§14.4). Shell + auth come from the admin layout. */
 export default function AnalyticsPage() {
@@ -9,11 +10,11 @@ export default function AnalyticsPage() {
 
   return (
     <main className="mx-auto flex max-w-content flex-col gap-xl p-xxl">
-      <h1 className="font-display text-heading-1 text-foreground">Analytics</h1>
+      <h1 className="text-2xl font-semibold tracking-tight text-foreground">Analytics</h1>
 
-      {isLoading && <p className="text-body-md text-muted">Loading…</p>}
+      {isLoading && <GridLoader color="var(--foreground)" />}
       {isError && (
-        <p className="text-body-md text-accent-orange">{(error as Error).message}</p>
+        <p className="text-sm text-destructive">{(error as Error).message}</p>
       )}
 
       {data && (
@@ -25,12 +26,16 @@ export default function AnalyticsPage() {
           </div>
 
           <section>
-            <h2 className="mb-sm text-eyebrow uppercase text-ink-muted">Views · last 30 days</h2>
+            <h2 className="mb-sm text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Views · last 30 days
+            </h2>
             <ViewsChart data={data.dailyViews} />
           </section>
 
           <section>
-            <h2 className="mb-sm text-eyebrow uppercase text-ink-muted">Top projects</h2>
+            <h2 className="mb-sm text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Top projects
+            </h2>
             <TopProjectsTable projects={data.topProjects} />
           </section>
         </>
