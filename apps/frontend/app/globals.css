@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
 /* Legacy JS config (design.md tokens) loaded explicitly — Tailwind v4 no longer
    auto-detects it. Single source of truth for brand/accent colors, type scale,
