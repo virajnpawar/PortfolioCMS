@@ -2,6 +2,17 @@
 
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 /**
  * Modal that reveals the raw share-link token exactly once.
@@ -20,53 +31,54 @@ export function TokenRevealModal({
     try {
       await navigator.clipboard.writeText(token);
       setCopied(true);
+      toast.success("Share link copied");
     } catch {
       // Fallback: select the text inside the input
       const input = document.getElementById("share-token-field") as HTMLInputElement | null;
       input?.select();
+      toast.error("Copy failed — press Ctrl+C to copy the selected token");
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="mx-4 w-full max-w-[28rem] rounded-lg border border-border bg-card p-xl shadow-lg">
-        <h3 className="mb-xs font-display text-heading-3 text-foreground">Share Link Created</h3>
-        <p className="mb-md text-body-sm text-ink-muted">
-          Copy the link below and send it to your recipient.{" "}
-          <strong className="text-accent-orange">This token will only be shown once.</strong>{" "}
-          If you lose it, regenerate a new one.
-        </p>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-[28rem]">
+        <DialogHeader>
+          <DialogTitle>Share Link Created</DialogTitle>
+          <DialogDescription>
+            Copy the link below and send it to your recipient.{" "}
+            <strong className="text-destructive">This token will only be shown once.</strong>{" "}
+            If you lose it, regenerate a new one.
+          </DialogDescription>
+        </DialogHeader>
 
         <div className="flex items-center gap-sm">
-          <input
+          <Input
             id="share-token-field"
             readOnly
             value={token}
-            className="fld flex-1 font-mono text-body-sm"
+            className="flex-1 font-mono text-sm"
             onClick={(e) => (e.target as HTMLInputElement).select()}
           />
-          <button
-            type="button"
-            onClick={onCopy}
-            className="flex items-center gap-xxs rounded-md bg-primary px-md py-xs text-button text-white hover:bg-primary-active"
-          >
-            {copied ? <Check size={16} /> : <Copy size={16} />}
+          <Button type="button" size="sm" onClick={onCopy}>
+            {copied ? <Check /> : <Copy />}
             {copied ? "Copied" : "Copy"}
-          </button>
+          </Button>
         </div>
 
-        <p className="mt-md text-caption text-ink-muted">
-          The full URL is: <code className="rounded bg-foreground/5 px-xs py-px text-body-xs">{window.location.origin}/shared/{token}</code>
+        <p className="text-xs text-muted-foreground">
+          The full URL is:{" "}
+          <code className="rounded bg-muted px-xs py-px font-mono">
+            {window.location.origin}/shared/{token}
+          </code>
         </p>
 
-        <button
-          type="button"
-          onClick={onClose}
-          className="mt-md w-full rounded-md border border-border px-lg py-sm text-button text-foreground hover:bg-foreground/5"
-        >
-          Done
-        </button>
-      </div>
-    </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} className="w-full">
+            Done
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

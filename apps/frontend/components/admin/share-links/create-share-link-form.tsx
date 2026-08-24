@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import type { CreateShareLinkResult } from "@portfolio/shared-types";
 import { useCreateShareLink } from "@/hooks/use-share-links";
 import { TokenRevealModal } from "./token-reveal-modal";
+import { Button } from "@/components/ui/button";
 
 const EXPIRY_OPTIONS = [
   { label: "24 hours", value: 1 },
@@ -35,38 +36,31 @@ export function CreateShareLinkForm({ projectId }: { projectId: string }) {
 
   return (
     <>
-      <form onSubmit={onSubmit} className="flex items-end gap-md">
+      <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-md">
         <div className="flex flex-col gap-xxs">
-          <span className="text-body-sm font-medium text-foreground">Expires</span>
+          <span className="text-sm font-medium text-foreground">Expires</span>
           <div className="flex gap-xs">
             {EXPIRY_OPTIONS.map((opt) => (
-              <button
+              <Button
                 key={String(opt.value)}
                 type="button"
+                size="sm"
+                variant={expiresInDays === opt.value ? "default" : "outline"}
+                className="rounded-full"
                 onClick={() => setExpiresInDays(opt.value)}
-                className={
-                  "rounded-full px-md py-xxs text-caption " +
-                  (expiresInDays === opt.value
-                    ? "bg-primary text-white"
-                    : "border border-border text-muted hover:text-foreground")
-                }
               >
                 {opt.label}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
 
-        <button
-          type="submit"
-          disabled={create.isPending}
-          className="rounded-md bg-primary px-lg py-xs text-button text-white hover:bg-primary-active disabled:opacity-60"
-        >
+        <Button type="submit" disabled={create.isPending}>
           {create.isPending ? "Creating…" : "Create Link"}
-        </button>
+        </Button>
       </form>
 
-      {error && <p className="mt-sm text-body-sm text-accent-orange">{error}</p>}
+      {error && <p className="mt-sm text-sm text-destructive">{error}</p>}
 
       {result && <TokenRevealModal token={result.token} onClose={onCloseModal} />}
     </>
