@@ -56,3 +56,29 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+
+/* SmoothUI number-flow digit roll (components/smoothui/*). Direction-aware:
+   increasing values slide up, decreasing slide down. */
+@keyframes slide-in-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes slide-out-up {
+  from { transform: translateY(0); }
+  to { transform: translateY(-100%); }
+}
+@keyframes slide-in-down {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(0); }
+}
+@keyframes slide-out-down {
+  from { transform: translateY(0); }
+  to { transform: translateY(100%); }
+}
+.slide-in-up { animation: slide-in-up 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.slide-out-up { animation: slide-out-up 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.slide-in-down { animation: slide-in-down 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.slide-out-down { animation: slide-out-down 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .slide-in-up, .slide-out-up, .slide-in-down, .slide-out-down { animation: none; }
+}
